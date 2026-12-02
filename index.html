@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eneshi CRM SaaS · Omnicanal & IA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: { surface: '#0b101b', panel: '#111827', panelAlt: '#162033', accent: '#6366f1' }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background-color: #070b14; color: #f1f5f9; margin: 0; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.35); }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .glass-header { background: rgba(11, 16, 27, 0.88); backdrop-filter: blur(12px); }
+    .kanban-drop-active { outline: 2px dashed #6366f1; outline-offset: -4px; background-color: rgba(99, 102, 241, 0.08); }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/40 via-[#070b14] to-[#070b14]">
+    <div class="w-full max-w-md bg-panel border border-slate-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center font-extrabold text-white text-lg shadow-lg shadow-indigo-500/25">E</div>
+          <div>
+            <h1 class="font-extrabold text-lg text-white leading-tight">Eneshi CRM SaaS</h1>
+            <p class="text-xs text-slate-400">Plataforma Omnicanal & IA Multi-Empresa</p>
+          </div>
+        </div>
+        <span id="auth-rtdb-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400">Conectando...</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-2xl border border-slate-800">
+        <button id="tab-btn-login" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">Iniciar Sesión</button>
+        <button id="tab-btn-register" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">Crear Empresa</button>
+      </div>
+
+      <form id="form-login" onsubmit="handleUserLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Email del usuario</label>
+          <input id="login-email" type="email" required placeholder="tu@empresa.com" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Contraseña</label>
+          <input id="login-password" type="password" required placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <p id="login-error" class="hidden text-xs text-rose-400 font-medium"></p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow-lg shadow-indigo-600/20 transition">Entrar a mi Empresa</button>
+      </form>
+
+      <form id="form-register" onsubmit="handleCompanyRegister(event)" class="hidden space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre de tu Empresa</label>
+          <input id="reg-company" type="text" required placeholder="Ej. Agencia Norte" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Tu Nombre Completo</label>
+          <input id="reg-name" type="text" required placeholder="Ej. Lucas Gómez" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Email</label>
+          <input id="reg-email" type="email" required placeholder="lucas@agencianorte.com" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Contraseña (mín. 6 caracteres)</label>
+          <input id="reg-password" type="password" required minlength="6" placeholder="••••••••" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer pt-1">
+          <input id="reg-seed-demo" type="checkbox" class="rounded bg-slate-800 border-slate-700 text-indigo-600" />
+          <span>Cargar un lead demo de ejemplo (destildado = empieza 100% en blanco)</span>
+        </label>
+        <p id="register-error" class="hidden text-xs text-rose-400 font-medium"></p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/20 transition">Crear Cuenta y Empresa Aislada</button>
+      </form>
+
+      <div class="pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs">
+        <span class="text-slate-500">¿Dueño del SaaS?</span>
+        <button onclick="openAuthSuperAdminModal()" class="font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Super Admin SaaS
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden min-h-screen flex-col lg:flex-row overflow-x-hidden">
+    <div id="mobile-backdrop" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 z-30 bg-black/70 lg:hidden"></div>
+
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-[272px] bg-[#0c1220] border-r border-slate-800/90 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 shrink-0">
+      <div class="p-4 space-y-5 overflow-y-auto flex-1">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center font-extrabold text-white shadow-lg shadow-indigo-500/25">E</div>
+            <div>
+              <h1 class="font-bold text-base text-white leading-tight">Eneshi CRM</h1>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span id="rtdb-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="rtdb-status-label" class="text-[11px] font-medium text-emerald-400">Sincronizado</span>
+              </div>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800/90 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Empresa Activa</span>
+            <span id="sidebar-plan-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">Pro</span>
+          </div>
+          <p id="sidebar-company-name" class="text-sm font-bold text-white truncate">--</p>
+          <p id="sidebar-user-meta" class="text-[11px] text-slate-400 truncate">--</p>
+        </div>
+
+        <nav class="space-y-1">
+          <button onclick="switchView('dashboard')" data-nav="dashboard" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-md shadow-indigo-600/20 transition"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard</span></button>
+          <button onclick="switchView('inbox')" data-nav="inbox" class="nav-link w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition"><span class="flex items-center gap-3"><i data-lucide="messages-square" class="w-4 h-4"></i><span>Bandeja Omnicanal</span></span><span id="sidebar-unread-badge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-500/20 text-indigo-300">0</span></button>
+          <button onclick="switchView('kanban')" data-nav="kanban" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition"><i data-lucide="kanban" class="w-4 h-4"></i><span>CRM Kanban</span></button>
+          <button onclick="switchView('agents')" data-nav="agents" class="nav-link w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition"><span class="flex items-center gap-3"><i data-lucide="bot" class="w-4 h-4"></i><span>Agentes IA</span></span><span id="sidebar-persona-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-300">Como Yo</span></button>
+          <button onclick="switchView('knowledge')" data-nav="knowledge" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition"><i data-lucide="book-open-check" class="w-4 h-4"></i><span>Conocimiento</span></button>
+          <button onclick="switchView('calendar')" data-nav="calendar" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition"><i data-lucide="calendar-clock" class="w-4 h-4"></i><span>Agenda & Calendly</span></button>
+          <button onclick="switchView('integrations')" data-nav="integrations" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition"><i data-lucide="plug" class="w-4 h-4"></i><span>APIs e Integraciones</span></button>
+          <button onclick="switchView('team')" data-nav="team" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition"><i data-lucide="users-round" class="w-4 h-4"></i><span>Equipo y Cuenta</span></button>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-slate-800/90 space-y-2.5 bg-[#0a0f1c]">
+        <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i> IA Autónoma</span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="global-ai-switch" checked onchange="toggleAutonomousAI(this.checked)" class="sr-only peer" />
+              <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+            </label>
+          </div>
+          <p id="sidebar-ai-meta" class="text-[11px] text-slate-400">Modo: <strong class="text-slate-200">Como Yo</strong> · 4-9s</p>
+        </div>
+        <button id="btn-sidebar-superadmin" onclick="switchView('superadmin')" class="hidden w-full py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center justify-center gap-2 transition"><i data-lucide="shield-check" class="w-4 h-4"></i><span>Panel SaaS Super Admin</span></button>
+        <button onclick="logoutUser()" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-rose-950/50 text-slate-300 hover:text-rose-300 border border-slate-800 text-xs font-semibold flex items-center justify-center gap-2 transition"><i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Cerrar Sesión</span></button>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col min-h-screen">
+      <header class="glass-header sticky top-0 z-20 border-b border-slate-800/80 px-4 lg:px-8 py-3.5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 hover:bg-slate-800"><i data-lucide="menu" class="w-5 h-5"></i></button>
+          <div class="min-w-0"><h2 id="topbar-title" class="text-base sm:text-lg font-bold text-white truncate">Dashboard</h2><p id="topbar-subtitle" class="text-xs text-slate-400 truncate hidden sm:block">Entorno aislado por empresa</p></div>
+        </div>
+        <button onclick="openModal('modal-new-lead')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition shrink-0"><i data-lucide="user-plus" class="w-3.5 h-3.5"></i><span>Nuevo Lead</span></button>
+      </header>
+
+      <main class="flex-1 flex flex-col min-h-0">
+        <!-- 1. DASHBOARD -->
+        <section id="view-dashboard" class="app-view p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5"><div class="flex items-center justify-between"><span class="text-xs font-medium text-slate-400">Total Leads</span><div class="p-2 rounded-xl bg-indigo-500/15 text-indigo-400"><i data-lucide="users" class="w-4 h-4"></i></div></div><div id="kpi-leads" class="text-3xl font-extrabold text-white mt-3">0</div><p class="text-xs text-emerald-400 mt-1.5">Exclusivos de esta empresa</p></div>
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5"><div class="flex items-center justify-between"><span class="text-xs font-medium text-slate-400">Mensajes</span><div class="p-2 rounded-xl bg-violet-500/15 text-violet-400"><i data-lucide="message-circle" class="w-4 h-4"></i></div></div><div id="kpi-messages" class="text-3xl font-extrabold text-white mt-3">0</div><p class="text-xs text-slate-400 mt-1.5">Historial omnicanal</p></div>
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5"><div class="flex items-center justify-between"><span class="text-xs font-medium text-slate-400">Reuniones</span><div class="p-2 rounded-xl bg-amber-500/15 text-amber-400"><i data-lucide="calendar-check" class="w-4 h-4"></i></div></div><div id="kpi-meetings" class="text-3xl font-extrabold text-white mt-3">0</div><p class="text-xs text-amber-400 mt-1.5">Agenda de esta empresa</p></div>
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5"><div class="flex items-center justify-between"><span class="text-xs font-medium text-slate-400">Pipeline</span><div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-400"><i data-lucide="badge-dollar-sign" class="w-4 h-4"></i></div></div><div id="kpi-pipeline" class="text-3xl font-extrabold text-white mt-3">$0</div><p class="text-xs text-slate-400 mt-1.5">Valor estimado</p></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-4">
+              <div class="flex items-center justify-between"><div><h3 class="font-bold text-base text-white">Distribución por Etapa</h3><p class="text-xs text-slate-400">Columnas de tu CRM</p></div><button onclick="switchView('kanban')" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300">Abrir Kanban →</button></div>
+              <div id="dashboard-stage-bars" class="space-y-3.5"></div>
+            </div>
+            <div class="lg:col-span-5 bg-panel border border-slate-800/90 rounded-2xl p-5 flex flex-col">
+              <div class="flex items-center justify-between mb-3"><h3 class="font-bold text-base text-white flex items-center gap-2"><i data-lucide="cpu" class="w-4 h-4 text-indigo-400"></i> Acciones de la IA</h3><span id="dashboard-ai-provider-pill" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Local</span></div>
+              <div id="dashboard-ai-log" class="space-y-2.5 overflow-y-auto max-h-64 pr-1 text-xs"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-4"><div class="flex items-center justify-between"><h3 class="font-bold text-base text-white">Próximas Reuniones</h3><button onclick="switchView('calendar')" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300">Ver agenda →</button></div><div id="dashboard-upcoming-meetings" class="space-y-2.5"></div></div>
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-4"><div class="flex items-center justify-between"><h3 class="font-bold text-base text-white">Canales de esta Empresa</h3><button onclick="switchView('integrations')" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300">Configurar →</button></div><div id="dashboard-channels-summary" class="space-y-2.5"></div></div>
+          </div>
+        </section>
+
+        <!-- 2. BANDEJA OMNICANAL -->
+        <section id="view-inbox" class="app-view hidden flex-1 min-h-0">
+          <div class="grid grid-cols-1 lg:grid-cols-12 h-full min-h-[calc(100vh-65px)]">
+            <div class="lg:col-span-3 bg-[#0e1525] border-r border-slate-800/90 flex flex-col max-h-[calc(100vh-65px)]">
+              <div class="p-3.5 border-b border-slate-800/90 space-y-2.5">
+                <div class="relative"><i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i><input id="inbox-search" type="text" oninput="renderInboxList()" placeholder="Buscar contacto..." class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" /></div>
+                <div class="flex items-center gap-1 overflow-x-auto pb-0.5">
+                  <button onclick="setInboxChannel('all')" data-ch="all" class="ch-tab px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white shrink-0">Todos</button>
+                  <button onclick="setInboxChannel('whatsapp')" data-ch="whatsapp" class="ch-tab px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 shrink-0">WhatsApp</button>
+                  <button onclick="setInboxChannel('instagram')" data-ch="instagram" class="ch-tab px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 shrink-0">Instagram</button>
+                  <button onclick="setInboxChannel('facebook')" data-ch="facebook" class="ch-tab px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 shrink-0">Facebook</button>
+                </div>
+              </div>
+              <div id="inbox-leads-list" class="flex-1 overflow-y-auto divide-y divide-slate-800/60"></div>
+            </div>
+            <div class="lg:col-span-6 bg-[#070b14] flex flex-col max-h-[calc(100vh-65px)]">
+              <div class="px-4 py-3 bg-[#0e1525] border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div id="active-chat-avatar" class="w-10 h-10 rounded-full bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center font-bold text-xs text-indigo-300 shrink-0">--</div>
+                  <div class="min-w-0"><div class="flex items-center gap-2"><h4 id="active-chat-name" class="font-bold text-sm text-white truncate">Selecciona un lead</h4><span id="active-chat-channel" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Canal</span></div><p id="active-chat-handle" class="text-xs text-slate-400 truncate">--</p></div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="runAICopilotSuggestion()" class="px-3 py-1.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border border-violet-500/30 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="wand-2" class="w-3.5 h-3.5"></i><span>Copiloto IA</span></button>
+                  <button onclick="openModal('modal-simulate-client')" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i><span>Simular Cliente</span></button>
+                </div>
+              </div>
+              <div id="ai-countdown-bar" class="hidden px-4 py-2 bg-indigo-950/80 border-b border-indigo-800/60 flex items-center justify-between text-xs text-indigo-200">
+                <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-indigo-400 animate-ping"></span><span id="ai-countdown-text">Analizando...</span></span>
+                <button onclick="cancelScheduledAIReply()" class="text-[11px] underline text-slate-300 hover:text-white">Cancelar</button>
+              </div>
+              <div id="chat-messages-stream" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3"></div>
+              <div class="p-3.5 bg-[#0e1525] border-t border-slate-800/90 space-y-2">
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  <button onclick="quickSimulate('Hola! Qué horarios tenés libres esta semana para charlar?')" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-200 shrink-0">📅 Pedir horarios</button>
+                  <button onclick="quickSimulate('Dale, agendame para el primer horario libre que tengas')" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-200 shrink-0">✅ Confirmar cita</button>
+                  <button onclick="quickSimulate('Me parece un poco caro ahora mismo, cómo funciona?')" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-200 shrink-0">💬 Objeción precio</button>
+                </div>
+                <form onsubmit="sendManualReply(event)" class="flex items-center gap-2">
+                  <input id="chat-message-input" type="text" placeholder="Escribe un mensaje..." class="flex-1 bg-slate-950 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+                  <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5"><span>Enviar</span><i data-lucide="send" class="w-4 h-4"></i></button>
+                </form>
+              </div>
+            </div>
+            <div class="lg:col-span-3 bg-[#0e1525] border-l border-slate-800/90 p-4 overflow-y-auto max-h-[calc(100vh-65px)] space-y-5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0"><span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ficha del Lead</span><h4 id="drawer-lead-name" class="text-base font-bold text-white mt-0.5 truncate">--</h4><p id="drawer-lead-meta" class="text-xs text-slate-400 truncate">--</p></div>
+                <button onclick="deleteCurrentLead()" title="Eliminar Lead" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
+                <div><label class="block text-[11px] font-medium text-slate-400 mb-1">Columna Kanban</label><select id="drawer-stage-select" onchange="updateLeadField(currentLeadId, 'stage', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select></div>
+                <div><label class="block text-[11px] font-medium text-slate-400 mb-1">Email (para Calendly)</label><input id="drawer-email-input" type="email" placeholder="cliente@empresa.com" onchange="updateLeadField(currentLeadId, 'email', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
+                <div><label class="block text-[11px] font-medium text-slate-400 mb-1">Valor (USD)</label><input id="drawer-value-input" type="number" onchange="updateLeadField(currentLeadId, 'value', Number(this.value) || 0)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
+                <div><label class="block text-[11px] font-medium text-slate-400 mb-1">Etiquetas</label><input id="drawer-tags-input" type="text" onchange="updateLeadTags(currentLeadId, this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
+              </div>
+              <div class="space-y-2.5">
+                <h5 class="text-xs font-bold text-white flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-400"></i> Notas</h5>
+                <div class="flex gap-1.5"><input id="drawer-new-note" type="text" placeholder="Escribir nota..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white" /><button onclick="addLeadNoteManual()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-white">+</button></div>
+                <div id="drawer-notes-list" class="space-y-2"></div>
+              </div>
+              <div class="space-y-2"><h5 class="text-xs font-bold text-white flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-400"></i> Reuniones</h5><div id="drawer-meetings-list" class="space-y-2 text-xs"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. KANBAN -->
+        <section id="view-kanban" class="app-view hidden p-4 sm:p-6 lg:p-8 space-y-6 flex-1">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div><h3 class="text-xl font-bold text-white">CRM Kanban (Drag & Drop)</h3><p class="text-xs text-slate-400 mt-0.5">Cada empresa personaliza sus propias columnas y etapas.</p></div>
+            <div class="flex items-center gap-2"><button onclick="openModal('modal-add-column')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="columns" class="w-4 h-4"></i><span>Agregar Columna</span></button><button onclick="openModal('modal-new-lead')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i><span>Nuevo Lead</span></button></div>
+          </div>
+          <div id="kanban-columns-container" class="flex gap-4 overflow-x-auto pb-4 items-start min-h-[460px]"></div>
+        </section>
+
+        <!-- 4. AGENTES IA -->
+        <section id="view-agents" class="app-view hidden p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl w-full mx-auto">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4"><div><h3 class="text-xl font-bold text-white">Agente IA de esta Empresa</h3><p class="text-xs text-slate-400 mt-0.5">Personalidad y reglas independientes por cada cliente.</p></div><button onclick="saveAIConfiguration()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-2 self-start"><i data-lucide="save" class="w-4 h-4"></i><span>Guardar Cambios</span></button></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <button type="button" onclick="selectPersona('como_yo')" data-persona="como_yo" class="persona-btn text-left p-4 rounded-2xl bg-panel border-2 border-indigo-500"><h4 class="font-bold text-sm text-white">Como Yo</h4><p class="text-[11px] text-slate-400 mt-1">Estilo directo y cercano de fundador.</p></button>
+            <button type="button" onclick="selectPersona('setter')" data-persona="setter" class="persona-btn text-left p-4 rounded-2xl bg-panel border border-slate-800"><h4 class="font-bold text-sm text-white">Setter</h4><p class="text-[11px] text-slate-400 mt-1">Califica leads y lleva a reunión.</p></button>
+            <button type="button" onclick="selectPersona('closer')" data-persona="closer" class="persona-btn text-left p-4 rounded-2xl bg-panel border border-slate-800"><h4 class="font-bold text-sm text-white">Closer</h4><p class="text-[11px] text-slate-400 mt-1">Resuelve objeciones y cierra.</p></button>
+            <button type="button" onclick="selectPersona('coach')" data-persona="coach" class="persona-btn text-left p-4 rounded-2xl bg-panel border border-slate-800"><h4 class="font-bold text-sm text-white">Coach</h4><p class="text-[11px] text-slate-400 mt-1">Seguimiento y sesiones.</p></button>
+            <button type="button" onclick="selectPersona('asistente')" data-persona="asistente" class="persona-btn text-left p-4 rounded-2xl bg-panel border border-slate-800"><h4 class="font-bold text-sm text-white">Asistente</h4><p class="text-[11px] text-slate-400 mt-1">Soporte rápido y agenda.</p></button>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-5">
+              <div><label class="block text-sm font-bold text-white mb-1">Instrucciones de Estilo</label><textarea id="ai-prompt-textarea" rows="5" class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-sm text-white focus:outline-none focus:border-indigo-500"></textarea></div>
+              <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3"><h4 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Reglas Anti-Robot</h4><div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-300"><label class="flex items-center gap-2.5"><input id="rule-natural-lowercase" type="checkbox" checked class="rounded bg-slate-800 text-indigo-600" /><span>Minúsculas casuales</span></label><label class="flex items-center gap-2.5"><input id="rule-short-messages" type="checkbox" checked class="rounded bg-slate-800 text-indigo-600" /><span>Mensajes breves</span></label><label class="flex items-center gap-2.5"><input id="rule-no-bullets-greetings" type="checkbox" checked class="rounded bg-slate-800 text-indigo-600" /><span>Sin viñetas robóticas</span></label><label class="flex items-center gap-2.5"><input id="rule-full-memory" type="checkbox" checked class="rounded bg-slate-800 text-indigo-600" /><span>Memoria total del chat</span></label></div></div>
+            </div>
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-6">
+              <div class="space-y-3"><h4 class="text-sm font-bold text-white">Demora Humana (Segundos)</h4><div class="flex justify-between text-xs font-semibold"><span>Mín: <span id="ai-delay-min-label" class="text-indigo-400">4s</span></span><span>Máx: <span id="ai-delay-max-label" class="text-indigo-400">9s</span></span></div><input id="ai-delay-min" type="range" min="1" max="60" value="4" oninput="syncDelayLabels()" class="w-full accent-indigo-600" /><input id="ai-delay-max" type="range" min="2" max="120" value="9" oninput="syncDelayLabels()" class="w-full accent-indigo-600" /></div>
+              <div class="border-t border-slate-800 pt-5 space-y-3"><h4 class="text-sm font-bold text-white">Acciones Autónomas</h4><label class="flex items-center justify-between text-xs text-slate-300"><span>Escribir notas</span><input id="cap-notes" type="checkbox" checked /></label><label class="flex items-center justify-between text-xs text-slate-300"><span>Mover Kanban</span><input id="cap-stages" type="checkbox" checked /></label><label class="flex items-center justify-between text-xs text-slate-300"><span>Agendar Calendly</span><input id="cap-calendly" type="checkbox" checked /></label></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. CONOCIMIENTO -->
+        <section id="view-knowledge" class="app-view hidden p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl w-full mx-auto">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4"><div><h3 class="text-xl font-bold text-white">Conocimiento del Negocio</h3><p class="text-xs text-slate-400 mt-0.5">Información privada exclusiva de esta empresa para su IA.</p></div><button onclick="saveKnowledgeBase()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-2 self-start"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Guardar Conocimiento</span></button></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-2"><label class="block text-sm font-bold text-white">Oferta y Servicios</label><textarea id="kb-offer" rows="4" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white"></textarea></div>
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-2"><label class="block text-sm font-bold text-white">Precios y Planes</label><textarea id="kb-pricing" rows="4" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white"></textarea></div>
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-2"><label class="block text-sm font-bold text-white">Proceso de Ventas</label><textarea id="kb-process" rows="4" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white"></textarea></div>
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-2"><label class="block text-sm font-bold text-white">Objeciones y Políticas</label><textarea id="kb-objections" rows="4" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white"></textarea></div>
+          </div>
+        </section>
+
+        <!-- 6. AGENDA & CALENDLY -->
+        <section id="view-calendar" class="app-view hidden p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl w-full mx-auto">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4"><div><h3 class="text-xl font-bold text-white">Agenda & Calendly</h3><p class="text-xs text-slate-400 mt-0.5">Horarios y reuniones exclusivas de esta empresa.</p></div><div class="flex items-center gap-2"><button onclick="syncCalendlyData(true)" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Sincronizar</span></button><button onclick="openModal('modal-book-appointment')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i><span>Agendar Reunión</span></button></div></div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-4"><div class="flex items-center justify-between"><h4 class="font-bold text-sm text-white">Horarios Libres</h4><span id="calendar-active-account-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300">Sin cuenta</span></div><div id="calendar-event-type-wrap" class="hidden space-y-1"><label class="block text-[11px] text-slate-400">Tipo de Evento</label><select id="calendar-event-type-select" onchange="onEventTypeChanged(this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"></select></div><p id="calendar-account-subtitle" class="text-xs text-slate-400">Configurá tu token de Calendly en APIs e Integraciones.</p><div id="calendar-free-slots" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div></div>
+            <div class="lg:col-span-8 bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-4"><h4 class="font-bold text-sm text-white">Reuniones Agendadas</h4><div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400"><th class="py-2.5 px-3">Nombre</th><th class="py-2.5 px-3">Canal</th><th class="py-2.5 px-3">Horario</th><th class="py-2.5 px-3">Cuenta</th><th class="py-2.5 px-3">Estado</th></tr></thead><tbody id="calendar-appointments-tbody" class="divide-y divide-slate-800/70 text-xs"></tbody></table></div></div>
+          </div>
+        </section>
+
+        <!-- 7. APIS E INTEGRACIONES -->
+        <section id="view-integrations" class="app-view hidden p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl w-full mx-auto">
+          <div><h3 class="text-xl font-bold text-white">APIs e Integraciones de esta Empresa</h3><p class="text-xs text-slate-400 mt-0.5">Todas las claves y tokens cargados aquí pertenecen <strong>únicamente a esta empresa</strong> y nunca se mezclan con otros clientes.</p></div>
+          <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-blue-500/15 text-blue-400 flex items-center justify-center"><i data-lucide="calendar" class="w-5 h-5"></i></div><div><h4 class="font-bold text-base text-white">Calendly de esta Empresa</h4><p class="text-xs text-slate-400">Cada empresa conecta su propio token API v2 de Calendly.</p></div></div><button onclick="openCalendlyFormModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 self-start"><i data-lucide="plus" class="w-4 h-4"></i><span>Agregar Calendly</span></button></div>
+            <div id="calendly-accounts-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 flex flex-col justify-between space-y-4"><div class="space-y-2"><div class="flex items-center justify-between"><span class="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-400"><i data-lucide="qr-code" class="w-5 h-5"></i></span><span id="badge-ch-whatsapp" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400">Simulador</span></div><h4 class="font-bold text-base text-white pt-1">WhatsApp (QR / Evolution API)</h4><p id="meta-ch-whatsapp" class="text-xs text-slate-400">Instancia propia de esta empresa</p></div><button onclick="openChannelConnectModal('whatsapp')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700">Configurar WhatsApp</button></div>
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 flex flex-col justify-between space-y-4"><div class="space-y-2"><div class="flex items-center justify-between"><span class="p-2.5 rounded-xl bg-pink-500/15 text-pink-400"><i data-lucide="instagram" class="w-5 h-5"></i></span><span id="badge-ch-instagram" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400">Simulador</span></div><h4 class="font-bold text-base text-white pt-1">Instagram (Meta / Bridge)</h4><p id="meta-ch-instagram" class="text-xs text-slate-400">Cuenta propia de esta empresa</p></div><button onclick="openChannelConnectModal('instagram')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700">Configurar Instagram</button></div>
+            <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 flex flex-col justify-between space-y-4"><div class="space-y-2"><div class="flex items-center justify-between"><span class="p-2.5 rounded-xl bg-sky-500/15 text-sky-400"><i data-lucide="facebook" class="w-5 h-5"></i></span><span id="badge-ch-facebook" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400">Simulador</span></div><h4 class="font-bold text-base text-white pt-1">Facebook Messenger</h4><p id="meta-ch-facebook" class="text-xs text-slate-400">Página propia de esta empresa</p></div><button onclick="openChannelConnectModal('facebook')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700">Configurar Facebook</button></div>
+          </div>
+          <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2"><div class="flex items-center gap-3"><span class="p-2.5 rounded-xl bg-violet-500/15 text-violet-400"><i data-lucide="sparkles" class="w-5 h-5"></i></span><div><h4 class="font-bold text-sm text-white">Motor IA de esta Empresa (Gemini / OpenAI)</h4><p class="text-xs text-slate-400">Cada empresa usa su propia API Key sin exponerse a otras empresas.</p></div></div><label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer"><input id="sync-secrets-company-cloud" type="checkbox" checked class="rounded bg-slate-800 text-indigo-600" /><span>Sincronizar APIs dentro de mi empresa (para mis vendedores)</span></label></div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3"><select id="ai-provider-choice" onchange="onProviderChange()" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"><option value="smart_context">Motor Local Eneshi (Sin API Key)</option><option value="gemini">Google Gemini API (Real)</option><option value="openai">OpenAI API (Real)</option></select><input id="ai-model-input" type="text" placeholder="Modelo (ej. gemini-3.5-flash-lite)" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /><div class="flex gap-2"><input id="ai-api-key-input" type="password" placeholder="API Key de esta empresa..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /><button onclick="saveAIProviderSettings()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Guardar</button></div></div>
+          </div>
+        </section>
+
+        <!-- 8. EQUIPO Y CUENTA -->
+        <section id="view-team" class="app-view hidden p-4 sm:p-6 lg:p-8 space-y-6 max-w-5xl w-full mx-auto">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4"><div><h3 class="text-xl font-bold text-white">Equipo y Usuarios de esta Empresa</h3><p class="text-xs text-slate-400 mt-0.5">Creá accesos independientes para los vendedores o administradores de tu empresa.</p></div><button onclick="openModal('modal-new-team-user')" id="btn-add-team-user" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 self-start"><i data-lucide="user-plus" class="w-4 h-4"></i><span>Crear Usuario</span></button></div>
+          <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs"><div><span class="text-slate-400">Empresa:</span><p id="team-company-title" class="font-bold text-white text-sm mt-0.5">--</p></div><div><span class="text-slate-400">ID Aislado (Tenant):</span><p id="team-company-id" class="font-mono text-indigo-300 mt-0.5">--</p></div><div><span class="text-slate-400">Plan Contratado:</span><p id="team-company-plan" class="font-bold text-emerald-400 text-sm mt-0.5">--</p></div></div>
+          <div class="bg-panel border border-slate-800/90 rounded-2xl p-5 space-y-4"><h4 class="font-bold text-sm text-white">Usuarios con acceso a esta empresa</h4><div id="team-users-list" class="divide-y divide-slate-800/80 text-xs"></div></div>
+        </section>
+
+        <!-- 9. SUPER ADMIN SAAS -->
+        <section id="view-superadmin" class="app-view hidden p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl w-full mx-auto">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5"><div class="flex items-center gap-3"><i data-lucide="crown" class="w-6 h-6 text-amber-400"></i><div><h3 class="text-lg font-bold text-white">Panel SaaS Super Admin · Venta de Cuentas</h3><p class="text-xs text-amber-200/80">Creá empresas clientes para vender, asigná planes, suspendé cuentas y administrá Firebase.</p></div></div><button onclick="openModal('modal-sa-create-company')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 self-start"><i data-lucide="building-2" class="w-4 h-4"></i><span>Crear Nueva Empresa Cliente</span></button></div>
+          <div class="bg-panel border border-slate-800 rounded-2xl p-5 space-y-4"><div class="flex items-center justify-between"><h4 class="font-bold text-sm text-white">Empresas Clientes Registradas</h4><button onclick="loadSaaSCompaniesList()" class="text-xs text-indigo-400 hover:underline">Actualizar lista</button></div><div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400"><th class="py-2.5 px-3">Empresa</th><th class="py-2.5 px-3">Dueño</th><th class="py-2.5 px-3">Plan</th><th class="py-2.5 px-3">Estado</th><th class="py-2.5 px-3">Acciones</th></tr></thead><tbody id="sa-companies-tbody" class="divide-y divide-slate-800/70 text-xs"></tbody></table></div></div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-panel border border-slate-800 rounded-2xl p-5 space-y-3"><h4 class="font-bold text-sm text-white">Cambiar Contraseña Super Admin</h4><div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><input id="sa-new-user" type="text" placeholder="Nuevo usuario" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /><input id="sa-new-pass" type="password" placeholder="Nueva clave" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /><button onclick="updateSuperAdminCredentials()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Guardar</button></div><div class="pt-3 border-t border-slate-800 space-y-2"><label class="block text-xs font-bold text-white">URL Firebase Realtime Database</label><div class="flex gap-2"><input id="rtdb-url-input" type="url" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /><button onclick="saveRTDBUrl()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Aplicar</button></div></div></div>
+            <div class="bg-panel border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex items-center justify-between"><h4 class="font-bold text-sm text-white">Reglas Multi-Tenant Firebase RTDB</h4><button onclick="copyHiddenRules()" class="px-3 py-1 rounded-lg bg-slate-800 text-xs text-slate-200">Copiar</button></div><textarea id="sa-firebase-rules" rows="7" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono text-emerald-300"></textarea></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div id="modal-sa-auth" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-panel border border-amber-500/30 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between"><h3 id="sa-modal-title" class="font-bold text-base text-white flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i> Super Admin SaaS</h3><button onclick="closeModal('modal-sa-auth')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <form onsubmit="handleSuperAdminLogin(event)" class="space-y-3">
+        <p id="sa-first-time-hint" class="hidden text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5">Primera vez: elegí y creá tu usuario y contraseña maestra de Super Admin.</p>
+        <input id="sa-username" type="text" required placeholder="Usuario Super Admin" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white" />
+        <input id="sa-password" type="password" required minlength="4" placeholder="Contraseña Super Admin" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white" />
+        <p id="sa-login-error" class="hidden text-xs text-rose-400">Credenciales incorrectas.</p>
+        <button id="sa-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Ingresar al Panel SaaS</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-sa-create-company" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-panel border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between"><h3 class="font-bold text-base text-white">Vender / Crear Nueva Empresa</h3><button onclick="closeModal('modal-sa-create-company')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="space-y-3"><input id="sa-c-name" type="text" placeholder="Nombre de la empresa cliente" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><select id="sa-c-plan" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"><option value="Starter">Plan Starter</option><option value="Pro" selected>Plan Pro</option><option value="Enterprise">Plan Enterprise</option></select><input id="sa-c-owner" type="text" placeholder="Nombre del dueño" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><input id="sa-c-email" type="email" placeholder="Email de acceso del cliente" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><input id="sa-c-pass" type="password" placeholder="Contraseña inicial (mín. 6 caracteres)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><label class="flex items-center gap-2 text-xs text-slate-300"><input id="sa-c-demo" type="checkbox" /><span>Incluir lead demo de ejemplo</span></label></div>
+      <div class="flex justify-end gap-2 pt-2"><button onclick="closeModal('modal-sa-create-company')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Cancelar</button><button onclick="saCreateClientCompany()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Crear Empresa Cliente</button></div>
+    </div>
+  </div>
+
+  <div id="modal-new-team-user" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-panel border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between"><h3 class="font-bold text-base text-white">Nuevo Usuario de mi Empresa</h3><button onclick="closeModal('modal-new-team-user')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="space-y-3"><input id="team-u-name" type="text" placeholder="Nombre completo" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><input id="team-u-email" type="email" placeholder="Email" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><input id="team-u-pass" type="password" placeholder="Contraseña (mín. 6 caracteres)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><select id="team-u-role" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"><option value="vendedor">Vendedor / Setter</option><option value="admin">Administrador de Empresa</option></select></div>
+      <div class="flex justify-end gap-2 pt-2"><button onclick="closeModal('modal-new-team-user')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Cancelar</button><button onclick="createTeamUser()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Crear Usuario</button></div>
+    </div>
+  </div>
+
+  <div id="modal-calendly-form" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"><div class="bg-panel border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"><div class="flex items-center justify-between"><h3 id="modal-calendly-title" class="font-bold text-base text-white">Cuenta de Calendly</h3><button onclick="closeModal('modal-calendly-form')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div><input type="hidden" id="cal-edit-id" /><div class="space-y-3"><input id="cal-label-input" type="text" placeholder="Nombre (ej. Calendly Ventas)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><textarea id="cal-token-input" rows="3" placeholder="Token API v2 de Calendly..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono text-white"></textarea><label class="flex items-center gap-2 text-xs text-slate-300"><input id="cal-active-checkbox" type="checkbox" checked /><span>Establecer como activo</span></label></div><div class="flex justify-end gap-2 pt-2"><button onclick="closeModal('modal-calendly-form')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Cancelar</button><button onclick="saveCalendlyAccount()" class="px-4 py-2 rounded-xl bg-blue-600 text-xs font-bold text-white">Guardar</button></div></div></div>
+  <div id="modal-add-column" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"><div class="bg-panel border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"><div class="flex items-center justify-between"><h3 class="font-bold text-base text-white">Agregar Columna</h3><button onclick="closeModal('modal-add-column')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div><div class="space-y-3"><input id="new-col-name" type="text" placeholder="Nombre de la columna" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><select id="new-col-color" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"><option value="#6366f1">Índigo</option><option value="#10b981">Esmeralda</option><option value="#f59e0b">Ámbar</option><option value="#ec4899">Rosa</option><option value="#06b6d4">Cian</option></select></div><div class="flex justify-end gap-2 pt-2"><button onclick="closeModal('modal-add-column')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Cancelar</button><button onclick="createKanbanColumn()" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-bold text-white">Crear</button></div></div></div>
+  <div id="modal-new-lead" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"><div class="bg-panel border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"><div class="flex items-center justify-between"><h3 class="font-bold text-base text-white">Nuevo Lead</h3><button onclick="closeModal('modal-new-lead')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div><div class="space-y-3"><input id="new-lead-name" type="text" placeholder="Nombre completo" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><div class="grid grid-cols-2 gap-3"><select id="new-lead-channel" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"><option value="whatsapp">WhatsApp</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option></select><input id="new-lead-value" type="number" value="1500" placeholder="Valor USD" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /></div><input id="new-lead-handle" type="text" placeholder="Teléfono o @usuario" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><input id="new-lead-email" type="email" placeholder="Email (opcional para Calendly)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /></div><div class="flex justify-end gap-2 pt-2"><button onclick="closeModal('modal-new-lead')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Cancelar</button><button onclick="createLeadRecord()" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-bold text-white">Guardar</button></div></div></div>
+  <div id="modal-simulate-client" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"><div class="bg-panel border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"><div class="flex items-center justify-between"><h3 class="font-bold text-base text-white">Simular Mensaje Entrante</h3><button onclick="closeModal('modal-simulate-client')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div><textarea id="sim-message-text" rows="3" placeholder="Mensaje del cliente..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white"></textarea><div class="flex justify-end gap-2 pt-2"><button onclick="closeModal('modal-simulate-client')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Cancelar</button><button onclick="submitSimulatedClient()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Enviar</button></div></div></div>
+  <div id="modal-channel-connect" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"><div class="bg-panel border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"><div class="flex items-center justify-between"><h3 id="modal-ch-title" class="font-bold text-base text-white">Conectar Canal</h3><button onclick="closeModal('modal-channel-connect')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div><div id="modal-ch-body" class="space-y-4"></div></div></div>
+  <div id="modal-book-appointment" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"><div class="bg-panel border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"><div class="flex items-center justify-between"><h3 class="font-bold text-base text-white">Agendar Reunión</h3><button onclick="closeModal('modal-book-appointment')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button></div><div class="space-y-3"><select id="book-lead-select" onchange="prefillBookEmail()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"></select><input id="book-email-input" type="email" placeholder="Email del invitado" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" /><select id="book-slot-select" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"></select></div><div class="flex justify-end gap-2 pt-2"><button onclick="closeModal('modal-book-appointment')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Cancelar</button><button onclick="createManualAppointment()" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-bold text-white">Confirmar</button></div></div></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set, get, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const DEFAULT_RTDB_URL = "https://crm-eneshi-default-rtdb.firebaseio.com/";
+    const SESSION_KEY = "eneshi_saas_session_v3";
+    const SA_CREDS_KEY = "eneshi_saas_admin_hash_v3";
+    const LOCAL_SAAS_INDEX_KEY = "eneshi_saas_local_directory_v3";
+
+    const PERSONA_DEFAULTS = {
+      como_yo: "Responde exactamente como yo lo haría: directo, cercano, sin vueltas. Escribí como en un chat real usando el contexto de toda la charla.",
+      setter: "Actúa como Appointment Setter humano. Haz preguntas cortas, califica y propón horarios libres de Calendly.",
+      closer: "Actúa como Closer consultivo. Resuelve objeciones con calma y cierra la reunión o venta.",
+      coach: "Actúa como Coach cercano. Revisa avances y coordina sesiones de seguimiento.",
+      asistente: "Actúa como Asistente ágil. Resuelve dudas puntuales y organiza horarios."
+    };
+
+    const SUGGESTED_RULES = JSON.stringify({
+      rules: {
+        saas: {
+          companies: {
+            "$companyId": {
+              ".read": "auth != null && root.child('saas/uidMap/' + auth.uid).val() === $companyId",
+              ".write": "auth != null && root.child('saas/uidMap/' + auth.uid).val() === $companyId"
+            }
+          }
+        }
+      }
+    }, null, 2);
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function emailToKey(email) { return email.toLowerCase().trim().replace(/[^a-z0-9]/g, "_"); }
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    let db = null;
+    let currentRtdbUrl = localStorage.getItem("eneshi_rtdb_url") || DEFAULT_RTDB_URL;
+    function initFirebase(url) { try { db = getDatabase(initializeApp({ databaseURL: url }, `app_${Date.now()}`)); } catch { db = null; } }
+    initFirebase(currentRtdbUrl);
+
+    const appState = {
+      session: null, companyProfile: null, data: null,
+      companySecrets: { aiApiKey: "", calendlyTokens: {}, channelSecrets: {} },
+      inboxChannel: "all", currentLeadId: null,
+      calendlyUser: null, calendlyEventTypes: [], selectedEventTypeUri: "",
+      freeSlots: [{ label: "Mañana · 10:30 hs (Demo)", iso: "", isDemo: true }, { label: "Mañana · 15:00 hs (Demo)", iso: "", isDemo: true }],
+      aiLog: [], pendingTimer: null, pendingInterval: null, draggedLeadId: null
+    };
+    window.currentLeadId = null;
+    let unsubscribeRTDB = null;
+
+    function createEmptyCompanyCRM(withDemo = false) {
+      const base = {
+        columns: [{ id: "nuevo", title: "Nuevo Lead", color: "#6366f1" }, { id: "calificando", title: "Calificando", color: "#8b5cf6" }, { id: "agendado", title: "Agendado", color: "#f59e0b" }, { id: "cerrado", title: "Cerrado", color: "#10b981" }],
+        leads: {}, messages: {}, notes: {}, appointments: {}, calendlyAccounts: {},
+        channels: { whatsapp: { connected: false, mode: "simulador", detail: "Sin conectar" }, instagram: { connected: false, mode: "simulador", detail: "Sin conectar" }, facebook: { connected: false, mode: "simulador", detail: "Sin conectar" } },
+        aiConfig: { enabled: true, persona: "como_yo", prompt: PERSONA_DEFAULTS.como_yo, delayMin: 4, delayMax: 9, naturalLowercase: true, shortMessages: true, noBulletsGreetings: true, fullMemory: true, writeNotes: true, moveStages: true, useCalendly: true, provider: "smart_context", model: "gemini-3.5-flash-lite", syncVault: true },
+        knowledgeBase: { offer: "", pricing: "", process: "", objections: "" }
+      };
+      if (withDemo) {
+        const now = Date.now();
+        base.leads.l1 = { name: "Valentina Sosa (Ejemplo)", handle: "+54 9 351 644-9012", email: "valentina@ejemplo.com", channel: "whatsapp", stage: "calificando", value: 1800, tags: ["Ejemplo"], unread: 1, lastMessage: "Hola! Qué horarios tenés libres esta semana?", lastMessageAt: now - 60000 };
+        base.messages.l1 = { m1: { sender: "lead", text: "Hola! Qué horarios tenés libres esta semana?", ts: now - 60000 } };
+      }
+      return base;
+    }
+    function mergeCompanyCRM(raw) {
+      const def = createEmptyCompanyCRM(false); if (!raw) return def;
+      return { ...def, ...raw, columns: Array.isArray(raw.columns) && raw.columns.length > 0 ? raw.columns : def.columns, leads: raw.leads || {}, messages: raw.messages || {}, notes: raw.notes || {}, appointments: raw.appointments || {}, calendlyAccounts: raw.calendlyAccounts || {}, channels: { ...def.channels, ...(raw.channels || {}) }, aiConfig: { ...def.aiConfig, ...(raw.aiConfig || {}) }, knowledgeBase: { ...def.knowledgeBase, ...(raw.knowledgeBase || {}) } };
+    }
+    window.showToast = (message, type = "info") => {
+      const box = document.getElementById("toast-container");
+      const styles = { info: "bg-slate-900 border-slate-700 text-slate-100", success: "bg-emerald-950/95 border-emerald-700 text-emerald-200", warn: "bg-amber-950/95 border-amber-700 text-amber-200", error: "bg-rose-950/95 border-rose-700 text-rose-200" };
+      const el = document.createElement("div");
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-semibold shadow-2xl transition-opacity duration-300 ${styles[type] || styles.info}`;
+      el.textContent = message; box.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 3500);
+    };
+
+    function getLocalDirectory() { try { return JSON.parse(localStorage.getItem(LOCAL_SAAS_INDEX_KEY) || "{\"companies\":{},\"userIndex\":{}}"); } catch { return { companies: {}, userIndex: {} }; } }
+    function saveLocalDirectory(dir) { try { localStorage.setItem(LOCAL_SAAS_INDEX_KEY, JSON.stringify(dir)); } catch {} }
+    async function readUserByEmail(email) {
+      const key = emailToKey(email);
+      if (db) { try { const snap = await get(ref(db, `saas/userIndex/${key}`)); if (snap.exists()) return snap.val(); } catch {} }
+      return getLocalDirectory().userIndex[key] || null;
+    }
+    async function readCompanyProfile(cid) {
+      if (db) { try { const snap = await get(ref(db, `saas/companies/${cid}/profile`)); if (snap.exists()) return snap.val(); } catch {} }
+      return getLocalDirectory().companies[cid] || null;
+    }
+    async function createIsolatedCompanyAccount({ companyName, plan, ownerName, email, password, withDemo }) {
+      if (await readUserByEmail(email)) throw new Error("Ese email ya está registrado en una empresa.");
+      const now = Date.now();
+      const companyId = "emp_" + now + "_" + Math.floor(Math.random() * 900 + 100);
+      const uid = "usr_" + now + "_" + Math.floor(Math.random() * 900 + 100);
+      const passHash = await sha256(uid + ":" + password);
+      const profile = { id: companyId, name: companyName, plan: plan || "Pro", status: "active", ownerName, ownerEmail: email.toLowerCase().trim(), createdAt: now };
+      const userRec = { uid, name: ownerName, email: email.toLowerCase().trim(), role: "owner", companyId, salt: uid, passHash, createdAt: now };
+      const initialCRM = createEmptyCompanyCRM(withDemo);
+      const initialVault = { aiApiKey: "", calendlyTokens: {}, channelSecrets: {} };
+      const dir = getLocalDirectory(); dir.companies[companyId] = profile; dir.userIndex[emailToKey(email)] = userRec; saveLocalDirectory(dir);
+      localStorage.setItem(`eneshi_saas_crm_${companyId}`, JSON.stringify(initialCRM));
+      localStorage.setItem(`eneshi_saas_secrets_${companyId}`, JSON.stringify(initialVault));
+      localStorage.setItem(`eneshi_saas_users_${companyId}`, JSON.stringify({ [uid]: userRec }));
+      if (db) {
+        try {
+          await set(ref(db, `saas/companies/${companyId}/profile`), profile);
+          await set(ref(db, `saas/companies/${companyId}/crm`), initialCRM);
+          await set(ref(db, `saas/companies/${companyId}/apiVault`), initialVault);
+          await set(ref(db, `saas/companies/${companyId}/users/${uid}`), userRec);
+          await set(ref(db, `saas/userIndex/${emailToKey(email)}`), userRec);
+        } catch {}
+      }
+      return { profile, userRec };
+    }
+
+    window.switchAuthTab = (tab) => {
+      const isLogin = tab === "login";
+      document.getElementById("form-login").classList.toggle("hidden", !isLogin);
+      document.getElementById("form-register").classList.toggle("hidden", isLogin);
+      document.getElementById("tab-btn-login").className = isLogin ? "py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white" : "py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white";
+      document.getElementById("tab-btn-register").className = !isLogin ? "py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white" : "py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white";
+    };
+    window.handleUserLogin = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim(); const pass = document.getElementById("login-password").value;
+      const errEl = document.getElementById("login-error"); errEl.classList.add("hidden");
+      const userRec = await readUserByEmail(email);
+      if (!userRec) { errEl.textContent = "Usuario no encontrado."; errEl.classList.remove("hidden"); return; }
+      if ((await sha256(userRec.salt + ":" + pass)) !== userRec.passHash) { errEl.textContent = "Contraseña incorrecta."; errEl.classList.remove("hidden"); return; }
+      const profile = await readCompanyProfile(userRec.companyId);
+      if (!profile) { errEl.textContent = "Empresa no encontrada."; errEl.classList.remove("hidden"); return; }
+      if (profile.status === "suspended") { errEl.textContent = "Cuenta suspendida. Contactá al administrador."; errEl.classList.remove("hidden"); return; }
+      await startCompanySession(userRec, profile, false);
+    };
+    window.handleCompanyRegister = async (e) => {
+      e.preventDefault();
+      const companyName = document.getElementById("reg-company").value.trim(); const ownerName = document.getElementById("reg-name").value.trim();
+      const email = document.getElementById("reg-email").value.trim(); const password = document.getElementById("reg-password").value;
+      const withDemo = document.getElementById("reg-seed-demo").checked; const errEl = document.getElementById("register-error"); errEl.classList.add("hidden");
+      try {
+        const { profile, userRec } = await createIsolatedCompanyAccount({ companyName, plan: "Pro", ownerName, email, password, withDemo });
+        showToast(`Empresa "${companyName}" creada y aislada`, "success");
+        await startCompanySession(userRec, profile, false);
+      } catch (err) { errEl.textContent = err.message; errEl.classList.remove("hidden"); }
+    };
+
+    async function getSuperAdminRecord() {
+      if (db) { try { const snap = await get(ref(db, "saas/superAdminConfig")); if (snap.exists()) return snap.val(); } catch {} }
+      try { const raw = localStorage.getItem(SA_CREDS_KEY); if (raw) return JSON.parse(raw); } catch {}
+      return null;
+    }
+    window.openAuthSuperAdminModal = async () => {
+      const rec = await getSuperAdminRecord();
+      const isSetup = !rec;
+      document.getElementById("sa-first-time-hint").classList.toggle("hidden", !isSetup);
+      document.getElementById("sa-submit-btn").textContent = isSetup ? "Crear Super Admin e Ingresar" : "Ingresar al Panel SaaS";
+      document.getElementById("sa-login-error").classList.add("hidden");
+      openModal("modal-sa-auth");
+    };
+    window.handleSuperAdminLogin = async (e) => {
+      e.preventDefault();
+      const u = document.getElementById("sa-username").value.trim(); const p = document.getElementById("sa-password").value;
+      const err = document.getElementById("sa-login-error"); err.classList.add("hidden");
+      const stored = await getSuperAdminRecord();
+      const uHash = await sha256(u); const pHash = await sha256(p);
+      if (!stored) {
+        const rec = { userHash: uHash, passHash: pHash, updatedAt: Date.now() };
+        localStorage.setItem(SA_CREDS_KEY, JSON.stringify(rec));
+        if (db) { try { await set(ref(db, "saas/superAdminConfig"), rec); } catch {} }
+        showToast("Super Admin configurado correctamente", "success");
+      } else if (uHash !== stored.userHash || pHash !== stored.passHash) {
+        err.classList.remove("hidden"); return;
+      }
+      closeModal("modal-sa-auth");
+      const saProfile = { id: "saas_master", name: "Eneshi SaaS Master", plan: "SuperAdmin", status: "active" };
+      const saUser = { uid: "sa_root", name: "Super Admin", email: "admin@eneshi.saas", role: "superadmin", companyId: "saas_master" };
+      await startCompanySession(saUser, saProfile, true);
+      switchView("superadmin"); await loadSaaSCompaniesList();
+    };
+
+    async function startCompanySession(userRec, profile, isSuperAdmin) {
+      clearTransientState();
+      appState.session = { user: userRec, isSuperAdmin }; appState.companyProfile = profile;
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ email: userRec.email, companyId: profile.id, isSuperAdmin }));
+      document.getElementById("auth-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden"); document.getElementById("app-shell").classList.add("flex");
+      document.getElementById("btn-sidebar-superadmin").classList.toggle("hidden", !isSuperAdmin);
+      await loadIsolatedCompanyData(profile.id);
+      if (window.lucide) lucide.createIcons();
+    }
+    function clearTransientState() {
+      if (appState.pendingTimer) clearTimeout(appState.pendingTimer);
+      if (appState.pendingInterval) clearInterval(appState.pendingInterval);
+      if (typeof unsubscribeRTDB === "function") { unsubscribeRTDB(); unsubscribeRTDB = null; }
+      appState.data = null; appState.companySecrets = { aiApiKey: "", calendlyTokens: {}, channelSecrets: {} };
+      appState.currentLeadId = null; window.currentLeadId = null;
+      appState.calendlyUser = null; appState.calendlyEventTypes = []; appState.selectedEventTypeUri = "";
+      appState.freeSlots = [{ label: "Mañana · 10:30 hs (Demo)", iso: "", isDemo: true }, { label: "Mañana · 15:00 hs (Demo)", iso: "", isDemo: true }];
+      appState.aiLog = [];
+    }
+    window.logoutUser = () => {
+      clearTransientState(); appState.session = null; appState.companyProfile = null;
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById("app-shell").classList.add("hidden"); document.getElementById("app-shell").classList.remove("flex");
+      document.getElementById("auth-screen").classList.remove("hidden"); document.getElementById("login-password").value = "";
+      showToast("Sesión cerrada. Datos limpiados de memoria.", "info");
+    };
+
+    async function loadIsolatedCompanyData(companyId) {
+      const localCrmRaw = localStorage.getItem(`eneshi_saas_crm_${companyId}`);
+      appState.data = localCrmRaw ? mergeCompanyCRM(JSON.parse(localCrmRaw)) : createEmptyCompanyCRM(false);
+      const localVaultRaw = localStorage.getItem(`eneshi_saas_secrets_${companyId}`);
+      appState.companySecrets = localVaultRaw ? JSON.parse(localVaultRaw) : { aiApiKey: "", calendlyTokens: {}, channelSecrets: {} };
+      appState.currentLeadId = Object.keys(appState.data.leads || {})[0] || null; window.currentLeadId = appState.currentLeadId;
+      renderAllViews();
+      if (db) {
+        try {
+          const crmSnap = await get(ref(db, `saas/companies/${companyId}/crm`));
+          if (crmSnap.exists()) { appState.data = mergeCompanyCRM(crmSnap.val()); localStorage.setItem(`eneshi_saas_crm_${companyId}`, JSON.stringify(appState.data)); }
+          else { await set(ref(db, `saas/companies/${companyId}/crm`), appState.data); }
+          const vaultSnap = await get(ref(db, `saas/companies/${companyId}/apiVault`));
+          if (vaultSnap.exists()) { appState.companySecrets = { aiApiKey: "", calendlyTokens: {}, channelSecrets: {}, ...vaultSnap.val() }; localStorage.setItem(`eneshi_saas_secrets_${companyId}`, JSON.stringify(appState.companySecrets)); }
+          updateRTDBBadge(true);
+          unsubscribeRTDB = onValue(ref(db, `saas/companies/${companyId}/crm`), (snap) => {
+            if (snap.exists() && appState.companyProfile?.id === companyId) {
+              appState.data = mergeCompanyCRM(snap.val()); localStorage.setItem(`eneshi_saas_crm_${companyId}`, JSON.stringify(appState.data)); renderAllViews();
+            }
+          }, () => updateRTDBBadge(false));
+        } catch { updateRTDBBadge(false); }
+      } else { updateRTDBBadge(false); }
+      const activeCal = getActiveCalendlyAccount(); if (activeCal?.token) syncCalendlyData(false);
+    }
+    async function persistCompanyCRM(newData) {
+      const cid = appState.companyProfile?.id; if (!cid) return;
+      appState.data = newData; localStorage.setItem(`eneshi_saas_crm_${cid}`, JSON.stringify(newData)); renderAllViews();
+      if (db) { try { await set(ref(db, `saas/companies/${cid}/crm`), newData); updateRTDBBadge(true); } catch { updateRTDBBadge(false); } }
+    }
+    async function persistCompanySecrets(patch) {
+      const cid = appState.companyProfile?.id; if (!cid) return;
+      appState.companySecrets = { ...appState.companySecrets, ...patch };
+      localStorage.setItem(`eneshi_saas_secrets_${cid}`, JSON.stringify(appState.companySecrets));
+      if (db && appState.data?.aiConfig?.syncVault !== false) { try { await set(ref(db, `saas/companies/${cid}/apiVault`), appState.companySecrets); } catch {} }
+    }
+    function updateRTDBBadge(online) {
+      const dot = document.getElementById("rtdb-dot"); const lbl = document.getElementById("rtdb-status-label"); const authBadge = document.getElementById("auth-rtdb-badge");
+      if (online) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400"; lbl.className = "text-[11px] font-medium text-emerald-400"; lbl.textContent = "RTDB Aislado";
+        if (authBadge) { authBadge.textContent = "Nube Lista"; authBadge.className = "text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400"; }
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400"; lbl.className = "text-[11px] font-medium text-amber-400"; lbl.textContent = "Modo Local";
+        if (authBadge) { authBadge.textContent = "Modo Local"; authBadge.className = "text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300"; }
+      }
+    }
+
+    window.openModal = (id) => {
+      if (id === "modal-book-appointment") {
+        const sel = document.getElementById("book-lead-select");
+        sel.innerHTML = Object.entries(appState.data.leads || {}).map(([idLead, l]) => `<option value="${escapeHtml(idLead)}">${escapeHtml(l.name)} (${escapeHtml(l.channel)})</option>`).join("");
+        prefillBookEmail();
+        document.getElementById("book-slot-select").innerHTML = appState.freeSlots.map((s, idx) => `<option value="${idx}">${escapeHtml(s.label)}</option>`).join("");
+      }
+      document.getElementById(id).classList.remove("hidden"); if (window.lucide) lucide.createIcons();
+    };
+    window.prefillBookEmail = () => { const l = appState.data?.leads?.[document.getElementById("book-lead-select")?.value]; document.getElementById("book-email-input").value = l ? (l.email || "") : ""; };
+    window.closeModal = (id) => document.getElementById(id).classList.add("hidden");
+    window.toggleMobileSidebar = (show) => { document.getElementById("sidebar").classList.toggle("-translate-x-full", !show); document.getElementById("mobile-backdrop").classList.toggle("hidden", !show); };
+
+    const VIEW_META = { dashboard: { title: "Dashboard", sub: "Métricas exclusivas de tu empresa" }, inbox: { title: "Bandeja Omnicanal", sub: "Chats aislados por empresa con IA" }, kanban: { title: "CRM Kanban", sub: "Columnas y oportunidades de tu empresa" }, agents: { title: "Agentes IA", sub: "Asistente independiente de esta empresa" }, knowledge: { title: "Conocimiento", sub: "Información privada de tu negocio" }, calendar: { title: "Agenda & Calendly", sub: "Citas de tu empresa" }, integrations: { title: "APIs e Integraciones", sub: "Tokens privados de esta empresa" }, team: { title: "Equipo y Cuenta", sub: "Usuarios internos" }, superadmin: { title: "Super Admin SaaS", sub: "Empresas clientes" } };
+    window.switchView = (viewKey) => {
+      document.querySelectorAll(".app-view").forEach(v => v.classList.add("hidden")); document.getElementById(`view-${viewKey}`)?.classList.remove("hidden");
+      document.querySelectorAll(".nav-link").forEach(btn => { btn.className = btn.dataset.nav === viewKey ? "nav-link w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-md shadow-indigo-600/20 transition" : "nav-link w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition"; });
+      const meta = VIEW_META[viewKey] || VIEW_META.dashboard;
+      document.getElementById("topbar-title").textContent = meta.title; document.getElementById("topbar-subtitle").textContent = meta.sub;
+      if (viewKey === "team") renderTeamView(); if (viewKey === "superadmin") loadSaaSCompaniesList();
+      toggleMobileSidebar(false); if (window.lucide) lucide.createIcons();
+    };
+    function isEditingElement(id) { return document.activeElement && document.activeElement.id === id; }
+
+    function renderAllViews() {
+      if (!appState.data || !appState.companyProfile) return;
+      renderSidebar(); renderDashboard(); renderInboxList(); renderActiveChatAndDrawer(); renderKanbanBoard(); renderAgentsForm(); renderKnowledgeForm(); renderCalendarViewUI(); renderIntegrationsView(); renderTeamView();
+      if (window.lucide) lucide.createIcons();
+    }
+    function renderSidebar() {
+      document.getElementById("sidebar-company-name").textContent = appState.companyProfile.name;
+      document.getElementById("sidebar-plan-badge").textContent = appState.companyProfile.plan || "Pro";
+      document.getElementById("sidebar-user-meta").textContent = `${appState.session.user.name} (${appState.session.user.role})`;
+      document.getElementById("sidebar-unread-badge").textContent = Object.values(appState.data.leads || {}).reduce((acc, l) => acc + (Number(l.unread) || 0), 0);
+      const cfg = appState.data.aiConfig; document.getElementById("global-ai-switch").checked = cfg.enabled !== false;
+      const pName = { como_yo: "Como Yo", setter: "Setter", closer: "Closer", coach: "Coach", asistente: "Asistente" }[cfg.persona] || "Como Yo";
+      document.getElementById("sidebar-persona-pill").textContent = pName;
+      document.getElementById("sidebar-ai-meta").innerHTML = `Modo: <strong class="text-slate-200">${escapeHtml(pName)}</strong> · ${Number(cfg.delayMin)}-${Number(cfg.delayMax)}s`;
+    }
+    function renderDashboard() {
+      const leadsArr = Object.values(appState.data.leads || {});
+      const totalMsgs = Object.values(appState.data.messages || {}).reduce((acc, g) => acc + Object.keys(g || {}).length, 0);
+      const apptsArr = Object.values(appState.data.appointments || {});
+      document.getElementById("kpi-leads").textContent = leadsArr.length; document.getElementById("kpi-messages").textContent = totalMsgs;
+      document.getElementById("kpi-meetings").textContent = apptsArr.length;
+      document.getElementById("kpi-pipeline").textContent = `$${leadsArr.reduce((acc, l) => acc + (Number(l.value) || 0), 0).toLocaleString()}`;
+      document.getElementById("dashboard-ai-provider-pill").textContent = { smart_context: "Local", gemini: "Gemini", openai: "OpenAI" }[appState.data.aiConfig.provider] || "Local";
+      const cols = appState.data.columns || []; const maxCount = Math.max(1, leadsArr.length);
+      document.getElementById("dashboard-stage-bars").innerHTML = cols.map(col => { const c = leadsArr.filter(l => l.stage === col.id).length; const pct = Math.round((c / maxCount) * 100); const sc = (col.color || "").startsWith("#") ? col.color : "#6366f1"; return `<div class="space-y-1.5"><div class="flex justify-between text-xs"><span class="font-semibold text-slate-200 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${escapeHtml(sc)}"></span>${escapeHtml(col.title)}</span><span class="text-slate-400 font-semibold">${c}</span></div><div class="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background:${escapeHtml(sc)}"></div></div></div>`; }).join("");
+      document.getElementById("dashboard-ai-log").innerHTML = appState.aiLog.length === 0 ? `<p class="text-slate-500">Sin acciones recientes en esta empresa.</p>` : appState.aiLog.slice(0, 8).map(i => `<div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800/80 flex justify-between gap-2"><span class="text-slate-200">${escapeHtml(i.text)}</span><span class="text-[10px] text-slate-500 shrink-0">${escapeHtml(i.time)}</span></div>`).join("");
+      document.getElementById("dashboard-upcoming-meetings").innerHTML = apptsArr.length === 0 ? `<p class="text-xs text-slate-500">Sin reuniones agendadas.</p>` : apptsArr.slice(0, 4).map(a => `<div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex justify-between items-center"><div><p class="text-xs font-bold text-white">${escapeHtml(a.leadName)}</p><p class="text-[11px] text-slate-400">${escapeHtml(a.slot)} · ${escapeHtml(a.calendlyAccount)}</p></div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300">${escapeHtml(a.channel)}</span></div>`).join("");
+      const chDefs = [{ key: "whatsapp", title: "WhatsApp", icon: "qr-code" }, { key: "instagram", title: "Instagram", icon: "instagram" }, { key: "facebook", title: "Facebook", icon: "facebook" }];
+      document.getElementById("dashboard-channels-summary").innerHTML = chDefs.map(c => { const st = appState.data.channels[c.key] || { connected: false, detail: "" }; return `<div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex justify-between items-center gap-2"><div class="flex items-center gap-3 min-w-0"><i data-lucide="${c.icon}" class="w-4 h-4 text-indigo-400 shrink-0"></i><div class="min-w-0"><p class="text-xs font-bold text-white">${c.title}</p><p class="text-[11px] text-slate-400 truncate">${escapeHtml(st.detail)}</p></div></div><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${st.connected ? "bg-emerald-500/15 text-emerald-400" : "bg-slate-800 text-slate-400"}">${st.connected ? "Conectado" : "Simulador"}</span></div>`; }).join("");
+    }
+
+    window.setInboxChannel = (ch) => { appState.inboxChannel = ch; document.querySelectorAll(".ch-tab").forEach(btn => { btn.className = btn.dataset.ch === ch ? "ch-tab px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white shrink-0" : "ch-tab px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 shrink-0"; }); renderInboxList(); };
+    window.renderInboxList = () => {
+      const q = (document.getElementById("inbox-search")?.value || "").toLowerCase().trim();
+      const entries = Object.entries(appState.data.leads || {}).filter(([_, l]) => (appState.inboxChannel === "all" || l.channel === appState.inboxChannel) && (!q || (l.name || "").toLowerCase().includes(q) || (l.lastMessage || "").toLowerCase().includes(q))).sort((a, b) => (b[1].lastMessageAt || 0) - (a[1].lastMessageAt || 0));
+      const listEl = document.getElementById("inbox-leads-list");
+      if (entries.length === 0) { listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">Sin contactos aún. Creá uno con "Nuevo Lead".</div>`; return; }
+      const chColors = { whatsapp: "text-emerald-400 bg-emerald-500/10", instagram: "text-pink-400 bg-pink-500/10", facebook: "text-sky-400 bg-sky-500/10" };
+      listEl.innerHTML = entries.map(([id, l]) => `<button onclick="selectLeadChat('${escapeHtml(id)}')" class="w-full text-left p-3.5 transition flex items-start gap-3 ${id === appState.currentLeadId ? "bg-indigo-600/15 border-l-2 border-indigo-500" : "hover:bg-slate-800/40"}"><div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-white shrink-0">${escapeHtml((l.name || "--").slice(0, 2).toUpperCase())}</div><div class="min-w-0 flex-1"><div class="flex justify-between gap-1"><span class="text-xs font-bold text-white truncate">${escapeHtml(l.name)}</span><span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${chColors[l.channel] || "bg-slate-800 text-slate-400"}">${escapeHtml(l.channel)}</span></div><p class="text-xs text-slate-400 truncate mt-1">${escapeHtml(l.lastMessage || "")}</p></div></button>`).join("");
+    };
+    window.selectLeadChat = async (leadId) => {
+      appState.currentLeadId = leadId; window.currentLeadId = leadId;
+      if (appState.data.leads[leadId]?.unread) { const u = JSON.parse(JSON.stringify(appState.data)); u.leads[leadId].unread = 0; await persistCompanyCRM(u); }
+      else { renderInboxList(); renderActiveChatAndDrawer(); }
+    };
+    function renderActiveChatAndDrawer() {
+      const leadId = appState.currentLeadId; const lead = appState.data.leads?.[leadId]; const streamEl = document.getElementById("chat-messages-stream");
+      if (!lead) {
+        document.getElementById("active-chat-avatar").textContent = "--"; document.getElementById("active-chat-name").textContent = "Sin contacto seleccionado"; document.getElementById("active-chat-channel").textContent = "Canal"; document.getElementById("active-chat-handle").textContent = "Creá un nuevo lead para comenzar";
+        streamEl.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-slate-500">Sin conversaciones activas</div>`;
+        document.getElementById("drawer-lead-name").textContent = "--"; document.getElementById("drawer-lead-meta").textContent = "--";
+        document.getElementById("drawer-stage-select").innerHTML = ""; document.getElementById("drawer-email-input").value = ""; document.getElementById("drawer-value-input").value = ""; document.getElementById("drawer-tags-input").value = "";
+        document.getElementById("drawer-notes-list").innerHTML = ""; document.getElementById("drawer-meetings-list").innerHTML = "";
+        return;
+      }
+      document.getElementById("active-chat-avatar").textContent = (lead.name || "--").slice(0, 2).toUpperCase();
+      document.getElementById("active-chat-name").textContent = lead.name; document.getElementById("active-chat-channel").textContent = lead.channel; document.getElementById("active-chat-handle").textContent = `${lead.handle} · ${lead.channel.toUpperCase()}`;
+      const msgs = Object.values(appState.data.messages?.[leadId] || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      streamEl.innerHTML = msgs.map(m => {
+        const t = m.ts ? new Date(m.ts).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "";
+        if (m.sender === "lead") return `<div class="flex flex-col items-start max-w-[82%]"><div class="px-4 py-2.5 rounded-2xl rounded-tl-sm bg-slate-800 text-slate-100 text-sm">${escapeHtml(m.text)}</div><span class="text-[10px] text-slate-500 mt-1 ml-1">${escapeHtml(lead.name)} · ${escapeHtml(t)}</span></div>`;
+        const isAI = m.sender === "ai";
+        return `<div class="flex flex-col items-end ml-auto max-w-[82%]"><div class="px-4 py-2.5 rounded-2xl rounded-tr-sm ${isAI ? "bg-indigo-600 text-white" : "bg-emerald-600 text-white"} text-sm shadow">${escapeHtml(m.text)}</div><span class="text-[10px] text-slate-400 mt-1 mr-1">${isAI ? "IA" : "Tú"} · ${escapeHtml(t)}</span></div>`;
+      }).join("");
+      streamEl.scrollTop = streamEl.scrollHeight;
+      document.getElementById("drawer-lead-name").textContent = lead.name; document.getElementById("drawer-lead-meta").textContent = `${lead.handle} · ${(lead.channel || "").toUpperCase()}`;
+      document.getElementById("drawer-stage-select").innerHTML = (appState.data.columns || []).map(c => `<option value="${escapeHtml(c.id)}" ${c.id === lead.stage ? "selected" : ""}>${escapeHtml(c.title)}</option>`).join("");
+      if (!isEditingElement("drawer-email-input")) document.getElementById("drawer-email-input").value = lead.email || "";
+      if (!isEditingElement("drawer-value-input")) document.getElementById("drawer-value-input").value = lead.value || 0;
+      if (!isEditingElement("drawer-tags-input")) document.getElementById("drawer-tags-input").value = (lead.tags || []).join(", ");
+      const notesArr = Object.values(appState.data.notes?.[leadId] || {}).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      document.getElementById("drawer-notes-list").innerHTML = notesArr.length === 0 ? `<p class="text-[11px] text-slate-500">Sin notas.</p>` : notesArr.map(n => `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1"><div class="flex justify-between text-[10px]"><span class="font-bold text-amber-300">${escapeHtml(n.tag || "Nota")}</span><span class="text-slate-500">${escapeHtml(n.author || "CRM")}</span></div><p class="text-xs text-slate-300">${escapeHtml(n.text)}</p></div>`).join("");
+      const apptsForLead = Object.values(appState.data.appointments || {}).filter(a => a.leadId === leadId);
+      document.getElementById("drawer-meetings-list").innerHTML = apptsForLead.length === 0 ? `<p class="text-[11px] text-slate-500">Sin citas.</p>` : apptsForLead.map(a => `<div class="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-800/50 text-emerald-200"><p class="font-bold text-xs">${escapeHtml(a.slot)}</p><p class="text-[11px] text-emerald-300/80">${escapeHtml(a.calendlyAccount)}</p></div>`).join("");
+    }
+
+    async function dispatchChannelMessage(lead, text) {
+      const secrets = appState.companySecrets.channelSecrets || {}; const ch = appState.data.channels?.[lead.channel]; if (!ch?.connected) return;
+      try {
+        if (lead.channel === "whatsapp" && secrets.waServerUrl && secrets.waInstance) {
+          const baseUrl = secrets.waServerUrl.endsWith("/") ? secrets.waServerUrl.slice(0, -1) : secrets.waServerUrl;
+          const digits = (lead.handle || "").split("").filter(c => c >= "0" && c <= "9").join("");
+          if (digits) await fetch(`${baseUrl}/message/sendText/${encodeURIComponent(secrets.waInstance)}`, { method: "POST", headers: { "Content-Type": "application/json", "apikey": secrets.waApiKey || "" }, body: JSON.stringify({ number: digits, text }) });
+        } else if ((lead.channel === "instagram" || lead.channel === "facebook") && secrets[`${lead.channel}BridgeUrl`]) {
+          await fetch(secrets[`${lead.channel}BridgeUrl`], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ channel: lead.channel, recipient: lead.handle, leadName: lead.name, text, accessToken: secrets[`${lead.channel}Token`] || "" }) });
+        }
+      } catch { showToast(`No se pudo enviar al bridge de ${lead.channel}; guardado en CRM.`, "warn"); }
+    }
+    window.sendManualReply = async (e) => {
+      e.preventDefault(); const inp = document.getElementById("chat-message-input"); const text = inp.value.trim(); const leadId = appState.currentLeadId;
+      if (!text || !leadId) return; inp.value = ""; const now = Date.now(); const u = JSON.parse(JSON.stringify(appState.data));
+      u.messages[leadId] = u.messages[leadId] || {}; u.messages[leadId][`m_${now}`] = { sender: "human", text, ts: now };
+      u.leads[leadId].lastMessage = text; u.leads[leadId].lastMessageAt = now; await persistCompanyCRM(u); await dispatchChannelMessage(u.leads[leadId], text);
+    };
+    window.quickSimulate = (text) => { if (appState.currentLeadId) processIncomingClientMessage(appState.currentLeadId, text); else showToast("Creá o seleccioná un lead primero", "warn"); };
+    window.submitSimulatedClient = () => { const txt = document.getElementById("sim-message-text").value.trim(); if (!txt || !appState.currentLeadId) return; document.getElementById("sim-message-text").value = ""; closeModal("modal-simulate-client"); processIncomingClientMessage(appState.currentLeadId, txt); };
+    async function processIncomingClientMessage(leadId, text) {
+      const now = Date.now(); const u = JSON.parse(JSON.stringify(appState.data));
+      u.messages[leadId] = u.messages[leadId] || {}; u.messages[leadId][`m_${now}`] = { sender: "lead", text, ts: now };
+      u.leads[leadId].lastMessage = text; u.leads[leadId].lastMessageAt = now; await persistCompanyCRM(u);
+      if (appState.data.aiConfig.enabled !== false) scheduleAutonomousAIReply(leadId, text);
+    }
+    function scheduleAutonomousAIReply(leadId, latestText) {
+      if (appState.pendingTimer) clearTimeout(appState.pendingTimer); if (appState.pendingInterval) clearInterval(appState.pendingInterval);
+      const cfg = appState.data.aiConfig; const mn = Math.max(1, Number(cfg.delayMin) || 4); const mx = Math.max(mn, Number(cfg.delayMax) || 9);
+      let secs = Math.floor(Math.random() * (mx - mn + 1)) + mn;
+      const bar = document.getElementById("ai-countdown-bar"); const lbl = document.getElementById("ai-countdown-text"); bar.classList.remove("hidden"); lbl.textContent = `Analizando historial · responderá en ${secs}s...`;
+      appState.pendingInterval = setInterval(() => { secs--; if (secs > 0) lbl.textContent = `Pensando respuesta · enviará en ${secs}s...`; else clearInterval(appState.pendingInterval); }, 1000);
+      appState.pendingTimer = setTimeout(async () => { bar.classList.add("hidden"); await executeContextualAI(leadId, latestText); }, secs * 1000);
+    }
+    window.cancelScheduledAIReply = () => { if (appState.pendingTimer) clearTimeout(appState.pendingTimer); if (appState.pendingInterval) clearInterval(appState.pendingInterval); document.getElementById("ai-countdown-bar").classList.add("hidden"); };
+    function safeParseAIJson(raw) { try { const a = raw.indexOf("{"); const b = raw.lastIndexOf("}"); if (a !== -1 && b !== -1) return JSON.parse(raw.slice(a, b + 1)); } catch {} return { reply: raw.trim(), note: "", suggestedStageId: "", bookSlotIndex: -1 }; }
+    async function generateAIResponse(lead, historyMsgs, notesArr, kb, cfg, columns, latestText) {
+      const apiKey = appState.companySecrets.aiApiKey || ""; const provider = cfg.provider || "smart_context";
+      if (provider !== "smart_context" && apiKey) {
+        const slotsText = appState.freeSlots.slice(0, 6).map((s, i) => `[${i}] ${s.label}`).join(" | ");
+        const colsText = columns.map(c => `${c.id} ("${c.title}")`).join(", ");
+        const sysPrompt = `Eres el agente IA de ${appState.companyProfile.name} en modo "${cfg.persona}". Instrucciones: ${cfg.prompt}. Conocimiento -> Oferta: ${kb.offer}. Precios: ${kb.pricing}. Proceso: ${kb.process}. Objeciones: ${kb.objections}. Lead: ${lead.name} (${lead.channel}). Columnas: ${colsText}. Horarios libres: ${slotsText}. Responde SOLO JSON válido: {"reply":"...","note":"","suggestedStageId":"","bookSlotIndex":-1}`;
+        const recentMsgs = (cfg.fullMemory ? historyMsgs : historyMsgs.slice(-4)).slice(-20);
+        try {
+          if (provider === "gemini") {
+            const model = encodeURIComponent(cfg.model || "gemini-3.5-flash-lite");
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt }] }, contents: recentMsgs.map(m => ({ role: m.sender === "lead" ? "user" : "model", parts: [{ text: m.text }] })), generationConfig: { responseMimeType: "application/json", temperature: 0.7 } }) });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const txt = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            if (txt) return { ...safeParseAIJson(txt), usedEngine: "Gemini" };
+          }
+          if (provider === "openai") {
+            const res = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` }, body: JSON.stringify({ model: cfg.model || "gpt-5.4-mini", messages: [{ role: "system", content: sysPrompt }, ...recentMsgs.map(m => ({ role: m.sender === "lead" ? "user" : "assistant", content: m.text }))], response_format: { type: "json_object" }, temperature: 0.7 }) });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const txt = (await res.json())?.choices?.[0]?.message?.content || "";
+            if (txt) return { ...safeParseAIJson(txt), usedEngine: "OpenAI" };
+          }
+        } catch (err) { showToast(`Error API ${provider} (${err.message}). Usando motor local.`, "warn"); }
+      }
+      const lower = latestText.toLowerCase(); const firstName = (lead.name || "che").split(" ")[0].toLowerCase();
+      const slotA = appState.freeSlots[0]?.label || "Mañana · 10:30 hs"; const slotB = appState.freeSlots[1]?.label || "Mañana · 15:00 hs";
+      let reply = `hola ${firstName}, contame un poco más qué están buscando mejorar hoy`; let bookSlotIndex = -1; let suggestedStageId = "";
+      if ((lower.includes("dale") || lower.includes("agendame") || lower.includes("confirmo")) && cfg.useCalendly) { bookSlotIndex = 0; const col = columns.find(c => c.title.toLowerCase().includes("agend")); if (col) suggestedStageId = col.id; reply = `listo ${firstName}, ya te reservé ${slotA} a nombre de ${lead.name}`; }
+      else if ((lower.includes("horario") || lower.includes("reuni") || lower.includes("llamad") || lower.includes("libre")) && cfg.useCalendly) { reply = `tengo libre ${slotA} o ${slotB}. cuál te queda mejor?`; }
+      else if (lower.includes("precio") || lower.includes("sale") || lower.includes("cuanto") || lower.includes("cuánto")) { const p = (kb.pricing || "").split(".")[0] || "se arma a medida según el volumen"; reply = `en corto ${firstName}: ${p.toLowerCase()}. si querés lo vemos en una llamada corta`; }
+      if (cfg.naturalLowercase) reply = reply.toLowerCase();
+      return { reply, note: "", suggestedStageId, bookSlotIndex, usedEngine: "Local" };
+    }
+    async function executeContextualAI(leadId, latestText) {
+      const u = JSON.parse(JSON.stringify(appState.data)); const lead = u.leads[leadId]; if (!lead) return;
+      const historyMsgs = Object.values(u.messages[leadId] || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      const cfg = u.aiConfig; const aiRes = await generateAIResponse(lead, historyMsgs, [], u.knowledgeBase, cfg, u.columns, latestText);
+      const reply = aiRes.reply || "perfecto"; const now = Date.now();
+      u.messages[leadId][`m_${now}`] = { sender: "ai", text: reply, ts: now }; u.leads[leadId].lastMessage = reply; u.leads[leadId].lastMessageAt = now; u.leads[leadId].unread = 0;
+      if (cfg.writeNotes) { u.notes[leadId] = u.notes[leadId] || {}; u.notes[leadId][`n_${now}`] = { tag: `IA (${aiRes.usedEngine})`, author: cfg.persona, text: aiRes.note || `Respondió a: "${latestText.slice(0, 60)}"`, ts: now }; }
+      if (cfg.moveStages && aiRes.suggestedStageId && u.columns.some(c => c.id === aiRes.suggestedStageId)) lead.stage = aiRes.suggestedStageId;
+      if (aiRes.bookSlotIndex >= 0 && cfg.useCalendly) { const slot = appState.freeSlots[aiRes.bookSlotIndex] || appState.freeSlots[0]; if (slot) u.appointments[`a_${now}`] = await bookCalendlyOrLocal(leadId, lead, slot); }
+      appState.aiLog.unshift({ text: `[${aiRes.usedEngine}] ${lead.name}: ${reply.slice(0, 75)}`, time: new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) });
+      await persistCompanyCRM(u); await dispatchChannelMessage(lead, reply);
+    }
+    window.runAICopilotSuggestion = async () => {
+      const id = appState.currentLeadId; const lead = appState.data.leads?.[id]; if (!lead) return;
+      const historyMsgs = Object.values(appState.data.messages?.[id] || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      const lastMsg = [...historyMsgs].reverse().find(m => m.sender === "lead")?.text || "hola";
+      const aiRes = await generateAIResponse(lead, historyMsgs, [], appState.data.knowledgeBase, appState.data.aiConfig, appState.data.columns, lastMsg);
+      document.getElementById("chat-message-input").value = aiRes.reply; showToast(`Sugerencia (${aiRes.usedEngine}) lista`, "success");
+    };
+
+    function renderKanbanBoard() {
+      const cols = appState.data.columns || []; const leadsEntries = Object.entries(appState.data.leads || {});
+      document.getElementById("kanban-columns-container").innerHTML = cols.map(col => {
+        const cards = leadsEntries.filter(([_, l]) => l.stage === col.id); const total = cards.reduce((acc, [_, l]) => acc + (Number(l.value) || 0), 0);
+        const sc = (col.color || "").startsWith("#") ? col.color : "#6366f1"; const sId = escapeHtml(col.id);
+        return `<div class="w-80 shrink-0 bg-panel border border-slate-800/90 rounded-2xl p-3.5 space-y-3" ondragover="handleKanbanDragOver(event)" ondragleave="handleKanbanDragLeave(event)" ondrop="handleKanbanDrop(event, '${sId}')"><div class="flex justify-between pb-2 border-b border-slate-800/80"><div class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full" style="background:${escapeHtml(sc)}"></span><h4 class="font-bold text-xs text-white truncate">${escapeHtml(col.title)}</h4><span class="text-[11px] text-slate-400">(${cards.length})</span></div><div class="flex items-center gap-1"><span class="text-[11px] font-semibold text-emerald-400">$${total.toLocaleString()}</span>${cols.length > 1 ? `<button onclick="deleteKanbanColumn('${sId}')" class="p-1 text-slate-400 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ""}</div></div><div class="space-y-2.5 min-h-[260px]">${cards.length === 0 ? `<div class="p-4 rounded-xl border border-dashed border-slate-800 text-center text-[11px] text-slate-500">Arrastrá un lead acá</div>` : cards.map(([id, l]) => `<div draggable="true" ondragstart="handleKanbanDragStart(event, '${escapeHtml(id)}')" class="cursor-grab p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-indigo-500/50 space-y-2.5"><div class="flex justify-between gap-2"><span class="font-bold text-xs text-white truncate">${escapeHtml(l.name)}</span><span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(l.channel)}</span></div><p class="text-xs text-slate-400 line-clamp-2">${escapeHtml(l.lastMessage || "")}</p><div class="flex justify-between items-center pt-2 border-t border-slate-800/80"><span class="text-xs font-extrabold text-emerald-400">$${Number(l.value || 0).toLocaleString()}</span><div class="flex items-center gap-1.5"><button onclick="jumpToLeadChat('${escapeHtml(id)}')" class="px-2 py-1 rounded-lg bg-indigo-600/20 text-indigo-300 text-[11px] font-semibold">Chat</button><select onchange="updateLeadField('${escapeHtml(id)}', 'stage', this.value)" class="bg-slate-900 border border-slate-700 rounded-lg text-[11px] text-slate-200 px-1.5 py-1">${cols.map(o => `<option value="${escapeHtml(o.id)}" ${o.id === col.id ? "selected" : ""}>${escapeHtml(o.title)}</option>`).join("")}</select></div></div></div>`).join("")}</div></div>`;
+      }).join("");
+    }
+    window.handleKanbanDragStart = (e, id) => { appState.draggedLeadId = id; e.dataTransfer.setData("text/plain", id); };
+    window.handleKanbanDragOver = (e) => { e.preventDefault(); e.currentTarget.classList.add("kanban-drop-active"); };
+    window.handleKanbanDragLeave = (e) => e.currentTarget.classList.remove("kanban-drop-active");
+    window.handleKanbanDrop = async (e, colId) => { e.preventDefault(); e.currentTarget.classList.remove("kanban-drop-active"); const id = e.dataTransfer.getData("text/plain") || appState.draggedLeadId; if (id) await updateLeadField(id, "stage", colId); };
+    window.createKanbanColumn = async () => { const title = document.getElementById("new-col-name").value.trim(); if (!title) return; const slug = (title.toLowerCase().replace(/[^a-z0-9]+/g, "_") || "col") + "_" + Math.floor(Math.random() * 90 + 10); const u = JSON.parse(JSON.stringify(appState.data)); u.columns.push({ id: slug, title, color: document.getElementById("new-col-color").value }); await persistCompanyCRM(u); document.getElementById("new-col-name").value = ""; closeModal("modal-add-column"); };
+    window.deleteKanbanColumn = async (colId) => { const u = JSON.parse(JSON.stringify(appState.data)); if (u.columns.length <= 1) return; const rem = u.columns.filter(c => c.id !== colId); Object.values(u.leads || {}).forEach(l => { if (l.stage === colId) l.stage = rem[0].id; }); u.columns = rem; await persistCompanyCRM(u); };
+    window.updateLeadField = async (id, field, val) => { if (!id || !appState.data.leads?.[id]) return; const u = JSON.parse(JSON.stringify(appState.data)); u.leads[id][field] = val; await persistCompanyCRM(u); };
+    window.updateLeadTags = async (id, raw) => { await updateLeadField(id, "tags", raw.split(",").map(t => t.trim()).filter(Boolean)); };
+    window.deleteCurrentLead = async () => { const id = appState.currentLeadId; if (!id) return; const u = JSON.parse(JSON.stringify(appState.data)); delete u.leads[id]; delete u.messages[id]; delete u.notes[id]; appState.currentLeadId = Object.keys(u.leads)[0] || null; window.currentLeadId = appState.currentLeadId; await persistCompanyCRM(u); };
+    window.addLeadNoteManual = async () => { const inp = document.getElementById("drawer-new-note"); const txt = inp.value.trim(); const id = appState.currentLeadId; if (!txt || !id) return; inp.value = ""; const now = Date.now(); const u = JSON.parse(JSON.stringify(appState.data)); u.notes[id] = u.notes[id] || {}; u.notes[id][`n_${now}`] = { tag: "Nota", author: appState.session.user.name, text: txt, ts: now }; await persistCompanyCRM(u); };
+    window.jumpToLeadChat = (id) => { selectLeadChat(id); switchView("inbox"); };
+    window.createLeadRecord = async () => { const name = document.getElementById("new-lead-name").value.trim(); if (!name) return; const now = Date.now(); const id = `l_${now}`; const u = JSON.parse(JSON.stringify(appState.data)); u.leads[id] = { name, channel: document.getElementById("new-lead-channel").value, value: Number(document.getElementById("new-lead-value").value) || 0, handle: document.getElementById("new-lead-handle").value.trim() || "@contacto", email: document.getElementById("new-lead-email").value.trim(), stage: u.columns[0]?.id || "nuevo", tags: [], unread: 1, lastMessage: "Lead creado", lastMessageAt: now }; u.messages[id] = { [`m_${now}`]: { sender: "lead", text: "Hola!", ts: now } }; u.notes[id] = {}; appState.currentLeadId = id; window.currentLeadId = id; document.getElementById("new-lead-name").value = ""; document.getElementById("new-lead-handle").value = ""; document.getElementById("new-lead-email").value = ""; closeModal("modal-new-lead"); await persistCompanyCRM(u); };
+
+    window.selectPersona = (k) => { appState.data.aiConfig.persona = k; appState.data.aiConfig.prompt = PERSONA_DEFAULTS[k]; renderAgentsForm(); renderSidebar(); };
+    window.syncDelayLabels = () => { let mn = Number(document.getElementById("ai-delay-min").value); let mx = Number(document.getElementById("ai-delay-max").value); if (mn > mx) { mx = mn; document.getElementById("ai-delay-max").value = mx; } document.getElementById("ai-delay-min-label").textContent = `${mn}s`; document.getElementById("ai-delay-max-label").textContent = `${mx}s`; };
+    function renderAgentsForm() { const cfg = appState.data.aiConfig; document.querySelectorAll(".persona-btn").forEach(b => { b.className = b.dataset.persona === cfg.persona ? "persona-btn text-left p-4 rounded-2xl bg-panel border-2 border-indigo-500" : "persona-btn text-left p-4 rounded-2xl bg-panel border border-slate-800"; }); if (!isEditingElement("ai-prompt-textarea")) document.getElementById("ai-prompt-textarea").value = cfg.prompt || ""; document.getElementById("ai-delay-min").value = cfg.delayMin ?? 4; document.getElementById("ai-delay-max").value = cfg.delayMax ?? 9; syncDelayLabels(); document.getElementById("rule-natural-lowercase").checked = cfg.naturalLowercase !== false; document.getElementById("rule-short-messages").checked = cfg.shortMessages !== false; document.getElementById("rule-no-bullets-greetings").checked = cfg.noBulletsGreetings !== false; document.getElementById("rule-full-memory").checked = cfg.fullMemory !== false; document.getElementById("cap-notes").checked = cfg.writeNotes !== false; document.getElementById("cap-stages").checked = cfg.moveStages !== false; document.getElementById("cap-calendly").checked = cfg.useCalendly !== false; }
+    window.saveAIConfiguration = async () => { const u = JSON.parse(JSON.stringify(appState.data)); u.aiConfig.prompt = document.getElementById("ai-prompt-textarea").value; u.aiConfig.delayMin = Number(document.getElementById("ai-delay-min").value); u.aiConfig.delayMax = Number(document.getElementById("ai-delay-max").value); u.aiConfig.naturalLowercase = document.getElementById("rule-natural-lowercase").checked; u.aiConfig.shortMessages = document.getElementById("rule-short-messages").checked; u.aiConfig.noBulletsGreetings = document.getElementById("rule-no-bullets-greetings").checked; u.aiConfig.fullMemory = document.getElementById("rule-full-memory").checked; u.aiConfig.writeNotes = document.getElementById("cap-notes").checked; u.aiConfig.moveStages = document.getElementById("cap-stages").checked; u.aiConfig.useCalendly = document.getElementById("cap-calendly").checked; await persistCompanyCRM(u); showToast("Agente IA guardado", "success"); };
+    window.toggleAutonomousAI = async (enabled) => { const u = JSON.parse(JSON.stringify(appState.data)); u.aiConfig.enabled = enabled; await persistCompanyCRM(u); };
+    function renderKnowledgeForm() { const kb = appState.data.knowledgeBase || {}; if (!isEditingElement("kb-offer")) document.getElementById("kb-offer").value = kb.offer || ""; if (!isEditingElement("kb-pricing")) document.getElementById("kb-pricing").value = kb.pricing || ""; if (!isEditingElement("kb-process")) document.getElementById("kb-process").value = kb.process || ""; if (!isEditingElement("kb-objections")) document.getElementById("kb-objections").value = kb.objections || ""; }
+    window.saveKnowledgeBase = async () => { const u = JSON.parse(JSON.stringify(appState.data)); u.knowledgeBase = { offer: document.getElementById("kb-offer").value, pricing: document.getElementById("kb-pricing").value, process: document.getElementById("kb-process").value, objections: document.getElementById("kb-objections").value }; await persistCompanyCRM(u); showToast("Conocimiento guardado", "success"); };
+
+    function getActiveCalendlyAccount() { const entries = Object.entries(appState.data.calendlyAccounts || {}); const active = entries.find(([_, a]) => a.active) || entries[0]; if (!active) return null; return { id: active[0], ...active[1], token: (appState.companySecrets.calendlyTokens || {})[active[0]] || "" }; }
+    window.syncCalendlyData = async (notify = false) => {
+      const active = getActiveCalendlyAccount(); const badge = document.getElementById("calendar-active-account-badge"); const sub = document.getElementById("calendar-account-subtitle"); const wrap = document.getElementById("calendar-event-type-wrap");
+      if (!active || !active.token) { badge.textContent = "Sin Calendly"; sub.textContent = "Mostrando horarios demo. Cargá tu token propio en APIs e Integraciones."; wrap.classList.add("hidden"); renderFreeSlotsList(); return; }
+      badge.textContent = active.label; sub.textContent = "Consultando Calendly...";
+      try {
+        const headers = { Authorization: `Bearer ${active.token}` }; const meRes = await fetch("https://api.calendly.com/users/me", { headers });
+        if (!meRes.ok) throw new Error(`HTTP ${meRes.status}`);
+        const meData = await meRes.json(); appState.calendlyUser = meData.resource; sub.textContent = `Conectado: ${meData.resource.name}`;
+        const etRes = await fetch(`https://api.calendly.com/event_types?user=${encodeURIComponent(meData.resource.uri)}&active=true`, { headers });
+        if (etRes.ok) {
+          const etData = await etRes.json(); appState.calendlyEventTypes = etData.collection || [];
+          if (appState.calendlyEventTypes.length > 0) {
+            if (!appState.selectedEventTypeUri) appState.selectedEventTypeUri = appState.calendlyEventTypes[0].uri;
+            document.getElementById("calendar-event-type-select").innerHTML = appState.calendlyEventTypes.map(et => `<option value="${escapeHtml(et.uri)}" ${et.uri === appState.selectedEventTypeUri ? "selected" : ""}>${escapeHtml(et.name)} (${et.duration} min)</option>`).join("");
+            wrap.classList.remove("hidden");
+            const sIso = new Date(Date.now() + 600000).toISOString().slice(0, 19) + "Z"; const eIso = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 19) + "Z";
+            const avRes = await fetch(`https://api.calendly.com/event_type_available_times?event_type=${encodeURIComponent(appState.selectedEventTypeUri)}&start_time=${encodeURIComponent(sIso)}&end_time=${encodeURIComponent(eIso)}`, { headers });
+            if (avRes.ok) { const avData = await avRes.json(); appState.freeSlots = (avData.collection || []).filter(s => s.status === "available").slice(0, 12).map(s => ({ label: new Date(s.start_time).toLocaleString("es-AR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), iso: s.start_time.slice(0, 19) + "Z", isDemo: false })); }
+          }
+        }
+        if (notify) showToast("Calendly sincronizado", "success");
+      } catch (err) { sub.textContent = `Error: ${err.message}`; if (notify) showToast("Error al conectar Calendly", "error"); }
+      renderFreeSlotsList();
+    };
+    window.onEventTypeChanged = (uri) => { appState.selectedEventTypeUri = uri; syncCalendlyData(true); };
+    function renderFreeSlotsList() { document.getElementById("calendar-free-slots").innerHTML = appState.freeSlots.length === 0 ? `<p class="text-xs text-slate-500">Sin horarios libres.</p>` : appState.freeSlots.map(s => `<div class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 flex justify-between text-xs"><span class="text-slate-200">${escapeHtml(s.label)}</span><span class="text-emerald-400 font-bold">Libre</span></div>`).join(""); }
+    function renderCalendarViewUI() { const active = getActiveCalendlyAccount(); document.getElementById("calendar-active-account-badge").textContent = active ? active.label : "Sin Calendly"; renderFreeSlotsList(); const appts = Object.values(appState.data.appointments || {}).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); document.getElementById("calendar-appointments-tbody").innerHTML = appts.length === 0 ? `<tr><td colspan="5" class="py-6 text-center text-slate-500">Sin reuniones.</td></tr>` : appts.map(a => `<tr><td class="py-3 px-3 font-bold text-white">${escapeHtml(a.leadName)}</td><td class="py-3 px-3 uppercase text-slate-300">${escapeHtml(a.channel)}</td><td class="py-3 px-3 text-indigo-300 font-semibold">${escapeHtml(a.slot)}</td><td class="py-3 px-3 text-slate-400">${escapeHtml(a.calendlyAccount)}</td><td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold text-[11px]">${escapeHtml(a.status)}</span></td></tr>`).join(""); }
+    async function bookCalendlyOrLocal(leadId, lead, slotObj) { const active = getActiveCalendlyAccount(); let status = "Confirmada (CRM)"; if (active?.token && appState.selectedEventTypeUri && slotObj.iso && !slotObj.isDemo && lead.email) { try { const tz = appState.calendlyUser?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Argentina/Buenos_Aires"; const res = await fetch("https://api.calendly.com/invitees", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${active.token}` }, body: JSON.stringify({ event_type: appState.selectedEventTypeUri, start_time: slotObj.iso, invitee: { name: lead.name, email: lead.email, timezone: tz } }) }); if (res.ok) status = "Confirmada en Calendly"; } catch {} } return { leadId, leadName: lead.name, channel: lead.channel, slot: slotObj.label, calendlyAccount: active?.label || "Local", status, createdAt: Date.now() }; }
+    window.createManualAppointment = async () => { const leadId = document.getElementById("book-lead-select").value; const emailInput = document.getElementById("book-email-input").value.trim(); const u = JSON.parse(JSON.stringify(appState.data)); const lead = u.leads?.[leadId]; if (!lead) { showToast("Creá un lead primero para agendar", "warn"); return; } if (emailInput) lead.email = emailInput; const slotObj = appState.freeSlots[Number(document.getElementById("book-slot-select").value) || 0] || { label: "Mañana · 11:00 hs", iso: "", isDemo: true }; u.appointments[`a_${Date.now()}`] = await bookCalendlyOrLocal(leadId, lead, slotObj); closeModal("modal-book-appointment"); await persistCompanyCRM(u); showToast("Cita agendada", "success"); };
+
+    function renderIntegrationsView() {
+      const accounts = Object.entries(appState.data.calendlyAccounts || {}); const tokens = appState.companySecrets.calendlyTokens || {};
+      document.getElementById("calendly-accounts-list").innerHTML = accounts.length === 0 ? `<div class="col-span-full p-5 rounded-2xl bg-slate-950 border border-dashed border-slate-800 text-center space-y-2"><p class="text-xs text-slate-400">Esta empresa aún no conectó Calendly.</p><button onclick="openCalendlyFormModal()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Agregar Calendly</button></div>` : accounts.map(([id, a]) => `<div class="p-4 rounded-2xl bg-slate-950/90 border ${a.active ? "border-blue-500/70" : "border-slate-800"} flex flex-col justify-between gap-3"><div><div class="flex justify-between"><h5 class="font-bold text-sm text-white">${escapeHtml(a.label)}</h5>${a.active ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300">Activo</span>` : ""}</div><p class="text-[11px] font-mono text-slate-500 mt-1">${tokens[id] ? "Token cargado (••••••••)" : "Sin token"}</p></div><div class="flex justify-between pt-2 border-t border-slate-800/80 text-xs"><button onclick="setActiveCalendly('${escapeHtml(id)}')" class="${a.active ? "text-emerald-400" : "text-blue-400"}">${a.active ? "✓ En uso" : "Activar"}</button><div class="flex gap-3"><button onclick="openCalendlyFormModal('${escapeHtml(id)}')" class="text-slate-300">Editar</button><button onclick="deleteCalendlyAccount('${escapeHtml(id)}')" class="text-rose-400">Eliminar</button></div></div></div>`).join("");
+      ["whatsapp", "instagram", "facebook"].forEach(k => { const st = appState.data.channels[k] || { connected: false, detail: "" }; document.getElementById(`badge-ch-${k}`).textContent = st.connected ? "Conectado" : "Simulador"; document.getElementById(`badge-ch-${k}`).className = st.connected ? "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400" : "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400"; document.getElementById(`meta-ch-${k}`).textContent = st.detail; });
+      document.getElementById("ai-provider-choice").value = appState.data.aiConfig.provider || "smart_context";
+      document.getElementById("sync-secrets-company-cloud").checked = appState.data.aiConfig.syncVault !== false;
+      if (!isEditingElement("ai-model-input")) document.getElementById("ai-model-input").value = appState.data.aiConfig.model || "gemini-3.5-flash-lite";
+      if (!isEditingElement("ai-api-key-input")) document.getElementById("ai-api-key-input").value = appState.companySecrets.aiApiKey || "";
+    }
+    window.onProviderChange = () => { const p = document.getElementById("ai-provider-choice").value; document.getElementById("ai-model-input").value = p === "openai" ? "gpt-5.4-mini" : "gemini-3.5-flash-lite"; };
+    window.openCalendlyFormModal = (editId = null) => { document.getElementById("cal-edit-id").value = editId || ""; const tokens = appState.companySecrets.calendlyTokens || {}; if (editId && appState.data.calendlyAccounts?.[editId]) { document.getElementById("cal-label-input").value = appState.data.calendlyAccounts[editId].label; document.getElementById("cal-token-input").value = tokens[editId] || ""; document.getElementById("cal-active-checkbox").checked = !!appState.data.calendlyAccounts[editId].active; } else { document.getElementById("cal-label-input").value = ""; document.getElementById("cal-token-input").value = ""; document.getElementById("cal-active-checkbox").checked = true; } openModal("modal-calendly-form"); };
+    window.saveCalendlyAccount = async () => { const editId = document.getElementById("cal-edit-id").value; const label = document.getElementById("cal-label-input").value.trim(); const token = document.getElementById("cal-token-input").value.trim(); const makeActive = document.getElementById("cal-active-checkbox").checked; if (!label) return; const u = JSON.parse(JSON.stringify(appState.data)); const targetId = editId || `cal_${Date.now()}`; if (makeActive) Object.keys(u.calendlyAccounts).forEach(k => u.calendlyAccounts[k].active = false); u.calendlyAccounts[targetId] = { label, active: makeActive }; const calendlyTokens = { ...(appState.companySecrets.calendlyTokens || {}) }; if (token) calendlyTokens[targetId] = token; await persistCompanySecrets({ calendlyTokens }); closeModal("modal-calendly-form"); await persistCompanyCRM(u); if (makeActive && token) syncCalendlyData(true); };
+    window.setActiveCalendly = async (id) => { const u = JSON.parse(JSON.stringify(appState.data)); Object.keys(u.calendlyAccounts).forEach(k => u.calendlyAccounts[k].active = (k === id)); await persistCompanyCRM(u); syncCalendlyData(true); };
+    window.deleteCalendlyAccount = async (id) => { const u = JSON.parse(JSON.stringify(appState.data)); delete u.calendlyAccounts[id]; const tokens = { ...(appState.companySecrets.calendlyTokens || {}) }; delete tokens[id]; await persistCompanySecrets({ calendlyTokens }); await persistCompanyCRM(u); };
+    window.openChannelConnectModal = (chKey) => { const secrets = appState.companySecrets.channelSecrets || {}; if (chKey === "whatsapp") { document.getElementById("modal-ch-title").textContent = "WhatsApp · Evolution API"; document.getElementById("modal-ch-body").innerHTML = `<input id="wa-server-url" type="url" value="${escapeHtml(secrets.waServerUrl || "")}" placeholder="URL Evolution API" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /><input id="wa-instance" type="text" value="${escapeHtml(secrets.waInstance || "")}" placeholder="Instancia" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /><input id="wa-apikey" type="password" value="${escapeHtml(secrets.waApiKey || "")}" placeholder="API Key" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /><div id="wa-qr-preview" class="hidden p-3 bg-white rounded-2xl w-44 h-44 mx-auto"></div><div class="flex gap-2"><button onclick="fetchRealWhatsAppQR()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Conectar y Ver QR</button><button onclick="disconnectChannel('whatsapp')" class="px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs">Simulador</button></div>`; } else { document.getElementById("modal-ch-title").textContent = chKey === "instagram" ? "Instagram · Bridge" : "Facebook · Bridge"; document.getElementById("modal-ch-body").innerHTML = `<input id="social-bridge-url" type="url" value="${escapeHtml(secrets[`${chKey}BridgeUrl`] || "")}" placeholder="URL Webhook Bridge" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /><input id="social-token" type="password" value="${escapeHtml(secrets[`${chKey}Token`] || "")}" placeholder="Token Meta" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /><input id="social-label" type="text" placeholder="Nombre cuenta/página" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /><div class="flex gap-2"><button onclick="saveSocialChannel('${escapeHtml(chKey)}')" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Guardar</button><button onclick="disconnectChannel('${escapeHtml(chKey)}')" class="px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs">Simulador</button></div>`; } openModal("modal-channel-connect"); };
+    window.fetchRealWhatsAppQR = async () => { const url = document.getElementById("wa-server-url").value.trim(); const inst = document.getElementById("wa-instance").value.trim(); const key = document.getElementById("wa-apikey").value.trim(); const base = url.endsWith("/") ? url.slice(0, -1) : url; await persistCompanySecrets({ channelSecrets: { ...(appState.companySecrets.channelSecrets || {}), waServerUrl: base, waInstance: inst, waApiKey: key } }); try { const res = await fetch(`${base}/instance/connect/${encodeURIComponent(inst)}`, { headers: { apikey: key } }); const d = await res.json(); if (d.base64) { const box = document.getElementById("wa-qr-preview"); box.classList.remove("hidden"); box.innerHTML = `<img src="${escapeHtml(d.base64)}" class="w-full h-full object-contain" />`; } } catch {} const u = JSON.parse(JSON.stringify(appState.data)); u.channels.whatsapp = { connected: true, mode: "api", detail: `Evolution: ${inst}` }; await persistCompanyCRM(u); };
+    window.saveSocialChannel = async (chKey) => { const bUrl = document.getElementById("social-bridge-url").value.trim(); const tok = document.getElementById("social-token").value.trim(); const lbl = document.getElementById("social-label").value.trim() || chKey; const cs = { ...(appState.companySecrets.channelSecrets || {}) }; cs[`${chKey}BridgeUrl`] = bUrl; cs[`${chKey}Token`] = tok; await persistCompanySecrets({ channelSecrets: cs }); const u = JSON.parse(JSON.stringify(appState.data)); u.channels[chKey] = { connected: true, mode: "bridge", detail: lbl }; closeModal("modal-channel-connect"); await persistCompanyCRM(u); };
+    window.disconnectChannel = async (chKey) => { const u = JSON.parse(JSON.stringify(appState.data)); u.channels[chKey] = { connected: false, mode: "simulador", detail: "Simulador local" }; closeModal("modal-channel-connect"); await persistCompanyCRM(u); };
+    window.saveAIProviderSettings = async () => { const u = JSON.parse(JSON.stringify(appState.data)); u.aiConfig.provider = document.getElementById("ai-provider-choice").value; u.aiConfig.model = document.getElementById("ai-model-input").value.trim() || "gemini-3.5-flash-lite"; u.aiConfig.syncVault = document.getElementById("sync-secrets-company-cloud").checked; await persistCompanyCRM(u); await persistCompanySecrets({ aiApiKey: document.getElementById("ai-api-key-input").value.trim() }); showToast("Motor IA de esta empresa guardado", "success"); };
+
+    async function renderTeamView() {
+      if (!appState.companyProfile) return; const cid = appState.companyProfile.id;
+      document.getElementById("team-company-title").textContent = appState.companyProfile.name; document.getElementById("team-company-id").textContent = cid; document.getElementById("team-company-plan").textContent = appState.companyProfile.plan || "Pro";
+      const canManage = ["owner", "admin", "superadmin"].includes(appState.session.user.role); document.getElementById("btn-add-team-user").classList.toggle("hidden", !canManage);
+      let usersObj = JSON.parse(localStorage.getItem(`eneshi_saas_users_${cid}`) || "{}");
+      if (db) { try { const snap = await get(ref(db, `saas/companies/${cid}/users`)); if (snap.exists()) usersObj = snap.val(); } catch {} }
+      const list = Object.values(usersObj);
+      document.getElementById("team-users-list").innerHTML = list.length === 0 ? `<p class="py-4 text-slate-500">Sin usuarios adicionales.</p>` : list.map(u => `<div class="py-3 flex items-center justify-between gap-2"><div><p class="font-bold text-white">${escapeHtml(u.name)} <span class="text-[10px] uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 ml-1">${escapeHtml(u.role)}</span></p><p class="text-slate-400">${escapeHtml(u.email)}</p></div>${canManage && u.uid !== appState.session.user.uid && u.role !== "owner" ? `<button onclick="deleteTeamUser('${escapeHtml(u.uid)}', '${escapeHtml(u.email)}')" class="text-rose-400 hover:underline">Eliminar</button>` : ""}</div>`).join("");
+    }
+    window.createTeamUser = async () => {
+      const name = document.getElementById("team-u-name").value.trim(); const email = document.getElementById("team-u-email").value.trim().toLowerCase(); const pass = document.getElementById("team-u-pass").value; const role = document.getElementById("team-u-role").value;
+      if (!name || !email || pass.length < 6) { showToast("Completá nombre, email y clave de 6+ caracteres", "warn"); return; }
+      if (await readUserByEmail(email)) { showToast("Ese email ya existe en la plataforma", "error"); return; }
+      const cid = appState.companyProfile.id; const uid = `usr_${Date.now()}`; const passHash = await sha256(uid + ":" + pass);
+      const rec = { uid, name, email, role, companyId: cid, salt: uid, passHash, createdAt: Date.now() };
+      const dir = getLocalDirectory(); dir.userIndex[emailToKey(email)] = rec; saveLocalDirectory(dir);
+      const localUsers = JSON.parse(localStorage.getItem(`eneshi_saas_users_${cid}`) || "{}"); localUsers[uid] = rec; localStorage.setItem(`eneshi_saas_users_${cid}`, JSON.stringify(localUsers));
+      if (db) { try { await set(ref(db, `saas/companies/${cid}/users/${uid}`), rec); await set(ref(db, `saas/userIndex/${emailToKey(email)}`), rec); } catch {} }
+      document.getElementById("team-u-name").value = ""; document.getElementById("team-u-email").value = ""; document.getElementById("team-u-pass").value = "";
+      closeModal("modal-new-team-user"); renderTeamView(); showToast("Usuario creado en tu empresa", "success");
+    };
+    window.deleteTeamUser = async (uid, email) => {
+      const cid = appState.companyProfile.id; const key = emailToKey(email); const dir = getLocalDirectory(); delete dir.userIndex[key]; saveLocalDirectory(dir);
+      const localUsers = JSON.parse(localStorage.getItem(`eneshi_saas_users_${cid}`) || "{}"); delete localUsers[uid]; localStorage.setItem(`eneshi_saas_users_${cid}`, JSON.stringify(localUsers));
+      if (db) { try { await remove(ref(db, `saas/companies/${cid}/users/${uid}`)); await remove(ref(db, `saas/userIndex/${key}`)); } catch {} }
+      renderTeamView(); showToast("Usuario eliminado", "info");
+    };
+
+    window.loadSaaSCompaniesList = async () => {
+      if (!appState.session?.isSuperAdmin) return;
+      let companiesMap = { ...(getLocalDirectory().companies || {}) };
+      if (db) { try { const snap = await get(ref(db, "saas/companies")); if (snap.exists()) { Object.entries(snap.val()).forEach(([cid, obj]) => { if (obj.profile) companiesMap[cid] = obj.profile; }); } } catch {} }
+      document.getElementById("sa-firebase-rules").value = SUGGESTED_RULES; document.getElementById("rtdb-url-input").value = currentRtdbUrl;
+      const list = Object.values(companiesMap).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      document.getElementById("sa-companies-tbody").innerHTML = list.length === 0 ? `<tr><td colspan="5" class="py-6 text-center text-slate-500">No hay empresas clientes todavía.</td></tr>` : list.map(c => `<tr><td class="py-3 px-3 font-bold text-white">${escapeHtml(c.name)}<div class="text-[10px] font-mono text-slate-500">${escapeHtml(c.id)}</div></td><td class="py-3 px-3 text-slate-300">${escapeHtml(c.ownerName)}<div class="text-[11px] text-slate-500">${escapeHtml(c.ownerEmail)}</div></td><td class="py-3 px-3 text-indigo-300 font-semibold">${escapeHtml(c.plan)}</td><td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${c.status === "suspended" ? "bg-rose-500/15 text-rose-400" : "bg-emerald-500/15 text-emerald-400"}">${c.status === "suspended" ? "Suspendida" : "Activa"}</span></td><td class="py-3 px-3 flex gap-2"><button onclick="saToggleCompanyStatus('${escapeHtml(c.id)}', '${c.status === "suspended" ? "active" : "suspended"}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">${c.status === "suspended" ? "Activar" : "Suspender"}</button><button onclick="saDeleteCompany('${escapeHtml(c.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-950/60 text-rose-300">Eliminar</button></td></tr>`).join("");
+    };
+    window.saCreateClientCompany = async () => {
+      const companyName = document.getElementById("sa-c-name").value.trim(); const plan = document.getElementById("sa-c-plan").value; const ownerName = document.getElementById("sa-c-owner").value.trim(); const email = document.getElementById("sa-c-email").value.trim(); const password = document.getElementById("sa-c-pass").value; const withDemo = document.getElementById("sa-c-demo").checked;
+      if (!companyName || !ownerName || !email || password.length < 6) { showToast("Completá todos los campos (clave 6+ caracteres)", "warn"); return; }
+      try { await createIsolatedCompanyAccount({ companyName, plan, ownerName, email, password, withDemo }); closeModal("modal-sa-create-company"); document.getElementById("sa-c-name").value = ""; document.getElementById("sa-c-owner").value = ""; document.getElementById("sa-c-email").value = ""; document.getElementById("sa-c-pass").value = ""; await loadSaaSCompaniesList(); showToast(`Empresa "${companyName}" lista para entregar`, "success"); } catch (err) { showToast(err.message, "error"); }
+    };
+    window.saToggleCompanyStatus = async (cid, newStatus) => { const dir = getLocalDirectory(); if (dir.companies[cid]) { dir.companies[cid].status = newStatus; saveLocalDirectory(dir); } if (db) { try { await set(ref(db, `saas/companies/${cid}/profile/status`), newStatus); } catch {} } await loadSaaSCompaniesList(); showToast(`Empresa ${newStatus === "active" ? "activada" : "suspendida"}`, "info"); };
+    window.saDeleteCompany = async (cid) => { const dir = getLocalDirectory(); delete dir.companies[cid]; Object.keys(dir.userIndex).forEach(k => { if (dir.userIndex[k].companyId === cid) delete dir.userIndex[k]; }); saveLocalDirectory(dir); localStorage.removeItem(`eneshi_saas_crm_${cid}`); localStorage.removeItem(`eneshi_saas_secrets_${cid}`); localStorage.removeItem(`eneshi_saas_users_${cid}`); if (db) { try { const uSnap = await get(ref(db, `saas/companies/${cid}/users`)); if (uSnap.exists()) { for (const u of Object.values(uSnap.val())) { await remove(ref(db, `saas/userIndex/${emailToKey(u.email)}`)); } } await remove(ref(db, `saas/companies/${cid}`)); } catch {} } await loadSaaSCompaniesList(); showToast("Empresa eliminada", "info"); };
+    window.updateSuperAdminCredentials = async () => { const u = document.getElementById("sa-new-user").value.trim(); const p = document.getElementById("sa-new-pass").value; if (!u || p.length < 6) { showToast("Mínimo 6 caracteres", "warn"); return; } const rec = { userHash: await sha256(u), passHash: await sha256(p), updatedAt: Date.now() }; localStorage.setItem(SA_CREDS_KEY, JSON.stringify(rec)); if (db) { try { await set(ref(db, "saas/superAdminConfig"), rec); } catch {} } document.getElementById("sa-new-user").value = ""; document.getElementById("sa-new-pass").value = ""; showToast("Credenciales Super Admin actualizadas", "success"); };
+    window.saveRTDBUrl = () => { const u = document.getElementById("rtdb-url-input").value.trim(); if (!u) return; currentRtdbUrl = u; localStorage.setItem("eneshi_rtdb_url", u); initFirebase(u); showToast("RTDB URL actualizada", "success"); };
+    window.copyHiddenRules = () => { navigator.clipboard?.writeText(document.getElementById("sa-firebase-rules").value); showToast("Reglas copiadas", "success"); };
+
+    (async () => {
+      if (window.lucide) lucide.createIcons();
+      if (db) { try { await get(ref(db, "meta/ping")); updateRTDBBadge(true); } catch { updateRTDBBadge(false); } } else { updateRTDBBadge(false); }
+      const saved = localStorage.getItem(SESSION_KEY);
+      if (saved) {
+        try {
+          const s = JSON.parse(saved);
+          if (s.isSuperAdmin) { await startCompanySession({ uid: "sa_root", name: "Super Admin", email: "admin@eneshi.saas", role: "superadmin", companyId: "saas_master" }, { id: "saas_master", name: "Eneshi SaaS Master", plan: "SuperAdmin", status: "active" }, true); switchView("superadmin"); return; }
+          const u = await readUserByEmail(s.email); const p = u ? await readCompanyProfile(u.companyId) : null;
+          if (u && p && p.status !== "suspended") { await startCompanySession(u, p, false); return; }
+        } catch {}
+      }
+    })();
+  </script>
+</body>
+</html>
